@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  Bell,
   Building2,
   Check,
   ChevronsUpDown,
@@ -55,7 +56,32 @@ const NAV: NavItem[] = [
   { href: "/super-admin", labelKey: "nav.superAdmin", icon: ShieldCheck, superAdminOnly: true },
 ];
 
-/** Number of customer requests waiting for staff. Polls, and tells the owner the moment a new one arrives. */
+/** Short two-tone beep. Browsers may block audio until the user has clicked once; that is fine. */
+function beep() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    [880, 1175].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + i * 0.18 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.18);
+      osc.stop(ctx.currentTime + i * 0.18 + 0.17);
+    });
+    setTimeout(() => void ctx.close(), 800);
+  } catch {
+    /* no sound is fine */
+  }
+}
+
+/**
+ * Number of customer requests waiting for staff. Polls every 15s. When a NEW one arrives it shows a toast,
+ * beeps, and flashes the browser tab title ("(2) New order!") until staff look at the inbox.
+ */
 function useNewRequestCount(enabled: boolean): number {
   const { repo, scopeStoreIds } = useApp();
   const { t } = useLanguage();
@@ -71,7 +97,10 @@ function useNewRequestCount(enabled: boolean): number {
       try {
         const n = await repo.countNewRequests(scopeStoreIds);
         if (cancelled) return;
-        if (prev.current !== null && n > prev.current) toast.info(t("req.new"));
+        if (prev.current !== null && n > prev.current) {
+          toast.info(t("req.new"));
+          beep();
+        }
         prev.current = n;
         setCount(n);
       } catch {
@@ -87,7 +116,24 @@ function useNewRequestCount(enabled: boolean): number {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, repo, key]);
 
-  return enabled ? count : 0;
+  // Flash the tab title so it is noticed even when WashDesk is in a background tab.
+  const active = enabled ? count : 0;
+  useEffect(() => {
+    if (active === 0) return;
+    const original = document.title;
+    let on = false;
+    const flash = setInterval(() => {
+      on = !on;
+      document.title = on ? `(${active}) ${t("req.newOrder1")}` : original;
+    }, 1000);
+    return () => {
+      clearInterval(flash);
+      document.title = original;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  return active;
 }
 
 const PERSONAS: DemoPersona[] = ["owner", "manager", "cashier", "operator", "super_admin"];
@@ -294,7 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Icon className="w-5 h-5 shrink-0" />
         {t(item.labelKey)}
         {item.href === "/requests" && newRequests > 0 && (
-          <span className="ml-auto min-w-6 h-6 px-1.5 rounded-full bg-amber-400 text-navy text-xs font-bold flex items-center justify-center">{newRequests}</span>
+          <span className="ml-auto min-w-6 h-6 px-1.5 rounded-full bg-amber-400 text-navy text-xs font-bold flex items-center justify-center order-blink">{newRequests}</span>
         )}
       </Link>
     );
@@ -347,6 +393,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           {!isSuperAdmin ? <StoreSwitcher /> : <span className="font-semibold text-slate-900">{t("nav.superAdmin")}</span>}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {newRequests > 0 && (
+              <Link
+                href="/requests"
+                aria-label={`${newRequests} ${t("req.newOrders")}`}
+                className="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-bold hover:bg-amber-100"
+              >
+                <span className="relative flex">
+                  <Bell className="w-5 h-5" />
+                  <span className="order-blink absolute -top-2 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">{newRequests}</span>
+                </span>
+                <span className="hidden sm:inline pl-1">{t("req.newOrders")}</span>
+              </Link>
+            )}
             <LanguageSwitcher compact className="hidden sm:inline-flex" />
             {can("orders.create") && !locked && (
               <Link
@@ -384,7 +443,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <span className="relative">
                     <Icon className="w-5 h-5" />
                     {n.href === "/requests" && newRequests > 0 && (
-                      <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">{newRequests}</span>
+                      <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center order-blink">{newRequests}</span>
                     )}
                   </span>
                 )}

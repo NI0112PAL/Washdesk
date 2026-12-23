@@ -66,13 +66,24 @@ export function generateOrderDisplay(orderNumber: number): string {
   return `WD-${orderNumber}`;
 }
 
+/**
+ * Public site address used in links we send to customers.
+ * NEXT_PUBLIC_APP_URL wins; otherwise the browser's own origin; on Vercel (server) the production domain.
+ */
+export function getBaseUrl(): string {
+  const env = process.env.NEXT_PUBLIC_APP_URL;
+  if (env) return env.replace(/\/$/, "");
+  if (typeof window !== "undefined") return window.location.origin;
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  return vercel ? `https://${vercel}` : "http://localhost:3000";
+}
+
 /** Tracking links use the order's unguessable public_token (demo orders fall back to order number). */
 export function getTrackingUrl(
   shopSlug: string,
   order: { order_number: number; public_token?: string }
 ): string {
-  const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return `${base}/track/${shopSlug}/${order.public_token ?? order.order_number}`;
+  return `${getBaseUrl()}/track/${shopSlug}/${order.public_token ?? order.order_number}`;
 }
 
 export function generateUpiUrl(params: {
@@ -97,6 +108,5 @@ export function getWhatsAppUrl(phone: string, message: string): string {
 
 /** The link a shop shares with customers (QR, WhatsApp status, shop wall). */
 export function getOrderPageUrl(shopSlug: string, base?: string): string {
-  const root = base || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return `${root.replace(/\/$/, "")}/order/${shopSlug}`;
+  return `${(base || getBaseUrl()).replace(/\/$/, "")}/order/${shopSlug}`;
 }

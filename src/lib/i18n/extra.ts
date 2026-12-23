@@ -273,6 +273,8 @@ export const EXTRA = {
   "req.pickup": ["Pick up from home", "घर से लेना है", "ઘરેથી લેવાનું છે"],
   "req.dropoff": ["Customer will bring it", "ग्राहक खुद लाएगा", "ગ્રાહક જાતે લાવશે"],
   "req.new": ["New customer order!", "नया ग्राहक ऑर्डर!", "નવો ગ્રાહક ઓર્ડર!"],
+  "req.newOrders": ["new orders", "नए ऑर्डर", "નવા ઓર્ડર"],
+  "req.newOrder1": ["New order!", "नया ऑर्डर!", "નવો ઓર્ડર!"],
   "req.call": ["Call", "फ़ोन", "ફોન"],
   "req.reply": ["WhatsApp", "WhatsApp", "WhatsApp"],
   "req.est": ["Approx.", "अनुमानित", "અંદાજિત"],

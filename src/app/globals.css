@@ -50,3 +50,11 @@ body { background: var(--color-backdrop); color: #0f172a; }
   .print-only { display: block !important; }
 }
 .print-only { display: none; }
+
+/* New customer order alert: blinks until staff open the Requests inbox */
+@keyframes order-blink {
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+  50% { opacity: 0.55; transform: scale(1.18); box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+}
+.order-blink { animation: order-blink 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .order-blink { animation: none; } }

@@ -78,7 +78,7 @@ export default function RequestsPage() {
         activeTab={tab}
         onChange={(v) => setTab(v as "new" | "done")}
         tabs={[
-          { value: "new", label: t("req.tabNew"), count: counts.new },
+          { value: "new", label: t("req.tabNew"), count: counts.new, alert: true },
           { value: "done", label: t("req.tabDone") },
         ]}
       />

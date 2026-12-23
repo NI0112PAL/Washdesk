@@ -345,7 +345,7 @@ export function Tabs({
   onChange,
   className,
 }: {
-  tabs: { value: string; label: string; count?: number }[];
+  tabs: { value: string; label: string; count?: number; alert?: boolean }[];
   activeTab: string;
   onChange: (value: string) => void;
   className?: string;
@@ -368,7 +368,7 @@ export function Tabs({
             <span
               className={cn(
                 "ml-1.5 px-1.5 py-0.5 text-xs rounded-full tabular-nums",
-                activeTab === tab.value ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
+                tab.alert && tab.count ? "bg-amber-400 text-navy font-bold order-blink" : activeTab === tab.value ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
               )}
             >
               {tab.count}
