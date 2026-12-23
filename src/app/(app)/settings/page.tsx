@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CreditCard, MessageCircle, Pencil, Plus, Save, Shirt, Store as StoreIcon, Trash2 } from "lucide-react";
+import { CreditCard, Download, MessageCircle, Pencil, Plus, Save, Shirt, Store as StoreIcon, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
@@ -11,6 +11,7 @@ import { OrderLinkCard } from "@/components/orders/order-link-card";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { cn, formatCurrency } from "@/lib/utils";
 import { SERVICE_TYPES, type ServiceItem, type ServiceType } from "@/lib/types/database";
+import { exportBackup } from "@/lib/export-backup";
 
 const ICONS = ["shirt", "tshirt", "trouser", "saree", "blazer", "curtain", "blanket", "bedsheet", "towel"];
 
@@ -58,6 +59,7 @@ export default function SettingsPage() {
   const [editing, setEditing] = useState<ServiceItem | "new" | null>(null);
   const [svc, setSvc] = useState({ item_name: "", service_type: "Dry Clean" as ServiceType, price: "", icon_name: "shirt" });
   const [delTarget, setDelTarget] = useState<ServiceItem | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
   const canServices = store ? can("services.manage", store.id) : false;
 
   function openService(s: ServiceItem | "new") {
@@ -106,6 +108,19 @@ export default function SettingsPage() {
       await loadServices();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("common.error"));
+    }
+  }
+
+  async function downloadBackup() {
+    if (!org) return;
+    setBackingUp(true);
+    try {
+      await exportBackup({ orgId: org.id, stores, orgName: org.name });
+      toast.success(t("backup.done"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("common.error"));
+    } finally {
+      setBackingUp(false);
     }
   }
 
@@ -160,6 +175,18 @@ export default function SettingsPage() {
         </Card>
 
         <OrderLinkCard slug={store.slug} phone={store.phone} />
+
+        {org && (
+          <Card>
+            <CardHeader title={t("backup.title")} icon={<Download className="w-4 h-4" />} />
+            <div className="p-5 space-y-3">
+              <p className="text-sm text-slate-600">{t("backup.desc")}</p>
+              <Button variant="outline" onClick={downloadBackup} loading={backingUp}>
+                <Download className="w-4 h-4" /> {t("backup.btn")}
+              </Button>
+            </div>
+          </Card>
+        )}
 
         <Card>
           <CardHeader

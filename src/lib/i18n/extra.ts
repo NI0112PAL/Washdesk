@@ -312,6 +312,12 @@ export const EXTRA = {
   "co.orderMore": ["Order more clothes", "और कपड़े धुलवाएँ", "વધુ કપડાં ધોવડાવો"],
   "co.errReorder": ["These clothes are not on the shop's list any more. Please pick again.", "ये कपड़े अब दुकान की सूची में नहीं हैं। कृपया फिर से चुनें।", "આ કપડાં હવે દુકાનની યાદીમાં નથી. કૃપા કરીને ફરી પસંદ કરો."],
 
+  // backup
+  "backup.title": ["Data Backup", "डेटा बैकअप", "ડેટા બેકઅપ"],
+  "backup.desc": ["Download all your data as an Excel file with multiple sheets — orders, customers, payments, services and stores.", "अपना सारा डेटा एक Excel फ़ाइल में डाउनलोड करें — ऑर्डर, ग्राहक, भुगतान, सेवाएं और स्टोर अलग-अलग शीट में।", "તમારો બધો ડેટા એક Excel ફાઇલમાં ડાઉનલોડ કરો — ઓર્ડર, ગ્રાહકો, ચુકવણી, સેવાઓ અને સ્ટોર અલગ-અલગ શીટમાં."],
+  "backup.btn": ["Download Backup", "बैकअप डाउनलोड करें", "બેકઅપ ડાઉનલોડ કરો"],
+  "backup.done": ["Backup downloaded", "बैकअप डाउनलोड हो गया", "બેકઅપ ડાઉનલોડ થયો"],
+
   // app install (PWA) + offline
   "pwa.install": ["Install app", "ऐप इंस्टॉल करें", "એપ ઇન્સ્ટોલ કરો"],
   "pwa.installShop": ["Save to home screen", "होम स्क्रीन पर सेव करें", "હોમ સ્ક્રીન પર સેવ કરો"],
