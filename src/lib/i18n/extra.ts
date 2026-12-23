@@ -298,6 +298,19 @@ export const EXTRA = {
   "share.posterTitle": ["Scan to order", "ऑर्डर के लिए स्कैन करें", "ઓર્ડર માટે સ્કેન કરો"],
   "share.posterSub": ["Open your phone camera and point at this code", "फ़ोन का कैमरा खोलें और इस कोड पर रखें", "ફોનનો કૅમેરા ખોલો અને આ કોડ પર રાખો"],
   "share.msg": ["Hello! Order your laundry pickup from our shop easily here:", "नमस्ते! हमारी दुकान पर कपड़े धुलवाने का ऑर्डर यहाँ आसानी से करें:", "નમસ્તે! અમારી દુકાને કપડાં ધોવડાવવાનો ઓર્ડર અહીં સરળતાથી કરો:"],
+
+  // app install (PWA) + offline
+  "pwa.install": ["Install app", "ऐप इंस्टॉल करें", "એપ ઇન્સ્ટોલ કરો"],
+  "pwa.installShop": ["Save to home screen", "होम स्क्रीन पर सेव करें", "હોમ સ્ક્રીન પર સેવ કરો"],
+  "pwa.installTitle": ["Install on your phone", "अपने फ़ोन में इंस्टॉल करें", "તમારા ફોનમાં ઇન્સ્ટોલ કરો"],
+  "pwa.installDesc": ["Opens full-screen like a normal app, with its own icon. No app store needed.", "आम ऐप की तरह फुल-स्क्रीन खुलता है, अपने आइकन के साथ। ऐप स्टोर की ज़रूरत नहीं।", "સામાન્ય એપની જેમ ફુલ-સ્ક્રીન ખૂલે છે, પોતાના આઇકન સાથે. એપ સ્ટોરની જરૂર નથી."],
+  "pwa.iosStep1": ["Tap the Share button at the bottom of Safari", "Safari में नीचे Share बटन दबाएँ", "Safari માં નીચે Share બટન દબાવો"],
+  "pwa.iosStep2": ["Scroll down and tap “Add to Home Screen”", "नीचे स्क्रोल करें और “Add to Home Screen” दबाएँ", "નીચે સ્ક્રોલ કરો અને “Add to Home Screen” દબાવો"],
+  "pwa.iosStep3": ["Tap “Add” — the icon appears on your home screen", "“Add” दबाएँ — आइकन आपकी होम स्क्रीन पर आ जाएगा", "“Add” દબાવો — આઇકન તમારી હોમ સ્ક્રીન પર આવી જશે"],
+  "pwa.androidStep1": ["Open the browser menu (⋮) at the top right", "ऊपर दाएँ ब्राउज़र मेनू (⋮) खोलें", "ઉપર જમણી બાજુ બ્રાઉઝર મેનુ (⋮) ખોલો"],
+  "pwa.androidStep2": ["Tap “Install app” or “Add to Home screen”", "“Install app” या “Add to Home screen” दबाएँ", "“Install app” અથવા “Add to Home screen” દબાવો"],
+  "pwa.gotIt": ["Got it", "समझ गया", "સમજાયું"],
+  "pwa.offline": ["You're offline. Saved screens still open, but new data needs internet.", "आप ऑफ़लाइन हैं। सेव की हुई स्क्रीन खुलेंगी, पर नया डेटा इंटरनेट से आएगा।", "તમે ઑફલાઇન છો. સેવ કરેલી સ્ક્રીન ખૂલશે, પણ નવો ડેટા ઇન્ટરનેટથી આવશે."],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type ExtraKey = keyof typeof EXTRA;

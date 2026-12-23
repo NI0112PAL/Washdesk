@@ -5,6 +5,7 @@ import { ArrowRight, BarChart3, Building2, MessageCircle, Printer, QrCode, Shiel
 import { Button, Logo } from "@/components/ui";
 import { useLanguage } from "@/components/providers/language-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { InstallAppButton } from "@/components/pwa/install-button";
 import type { TranslationKey } from "@/lib/i18n/translations";
 
 const FEATURES: { icon: typeof Zap; title: TranslationKey; desc: TranslationKey }[] = [
@@ -48,6 +49,7 @@ export default function HomePage() {
           <div className="relative flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/login"><Button variant="gold" size="lg" className="px-8">{t("home.startTrial")} <ArrowRight className="w-5 h-5" /></Button></Link>
             <Link href="/order/demo"><Button variant="outline" size="lg" className="px-8 bg-transparent border-white/25 text-white hover:bg-white/10">{t("home.viewDemo")}</Button></Link>
+            <InstallAppButton variant="outline" size="lg" className="px-8 bg-transparent border-white/25 text-white hover:bg-white/10" />
           </div>
         </section>
 

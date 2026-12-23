@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -15,6 +16,11 @@ import { TrackingClient, TrackingLanguageBar } from "./tracking-client";
 
 interface PageProps {
   params: Promise<{ shopSlug: string; token: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { shopSlug } = await params;
+  return { manifest: `/order/${encodeURIComponent(shopSlug)}/manifest.webmanifest` };
 }
 
 export default async function TrackingPage({ params }: PageProps) {

@@ -4,6 +4,7 @@ import "./globals.css";
 import { AppProvider } from "@/components/providers/app-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { ToastProvider } from "@/components/ui/toast";
+import { PwaRegister } from "@/components/pwa/pwa-register";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", weight: ["600", "700", "800"], display: "swap" });
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
   description:
     "Multi-store software for laundries and dry cleaners: fast billing, order tracking, payments, team roles and reports.",
   openGraph: { title: "WashDesk — Laundry · Dry Clean · Press", images: ["/og.png"] },
+  applicationName: "WashDesk",
+  appleWebApp: { capable: true, title: "WashDesk", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -25,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
       <body className="antialiased font-sans">
+        <PwaRegister />
         <LanguageProvider>
           <ToastProvider>
             <AppProvider>{children}</AppProvider>

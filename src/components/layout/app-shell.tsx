@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -23,10 +23,12 @@ import {
   UserCircle2,
   X,
   Lock,
+  WifiOff,
 } from "lucide-react";
 import { ALL_STORES, useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { InstallAppButton } from "@/components/pwa/install-button";
 import { Avatar, Logo, Skeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -134,6 +136,22 @@ function useNewRequestCount(enabled: boolean): number {
   }, [active]);
 
   return active;
+}
+
+/** Live connection status, so staff know why a screen is empty or a save failed. */
+function useOnline(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("online", cb);
+      window.addEventListener("offline", cb);
+      return () => {
+        window.removeEventListener("online", cb);
+        window.removeEventListener("offline", cb);
+      };
+    },
+    () => navigator.onLine,
+    () => true
+  );
 }
 
 const PERSONAS: DemoPersona[] = ["owner", "manager", "cashier", "operator", "super_admin"];
@@ -285,6 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
+  const online = useOnline();
   const newRequests = useNewRequestCount(Boolean(user) && !isSuperAdmin && !needsOnboarding && can("orders.view"));
 
   useEffect(() => {
@@ -360,6 +379,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
       <div className="p-3 border-t border-white/10 space-y-3">
+        <InstallAppButton variant="outline" size="sm" className="w-full bg-white/10 border-white/20 text-white hover:bg-white/15" />
         <LanguageSwitcher dark compact className="w-full justify-between" />
         <p className="text-[11px] text-gold-light/50 px-1">© WashDesk · Laundry · Dry Clean · Press</p>
       </div>
@@ -381,6 +401,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="lg:ml-64 min-h-screen flex flex-col">
         <DemoBanner />
+        {!online && (
+          <div className="bg-slate-800 text-white px-4 py-2 text-sm flex items-center gap-2 no-print" role="status">
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span>{t("pwa.offline")}</span>
+          </div>
+        )}
         {locked && (
           <div className="bg-red-600 text-white px-4 py-2 text-sm flex items-center gap-2 no-print" role="alert">
             <Lock className="w-4 h-4 shrink-0" />

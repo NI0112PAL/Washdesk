@@ -15,6 +15,21 @@ npm run dev          # http://localhost:3000  -> Login -> "Preview Demo"
 With no Supabase keys the app runs on browser-local demo data. Customer demo page: `/order/demo`.
 Demo mode is for local testing only; do not deploy it (the demo inbox is kept in server memory).
 
+## Install as a phone app (PWA)
+
+WashDesk is an installable web app: full-screen, own home-screen icon, no app store.
+
+- **Staff app**: open the site on a phone and tap *Install app* (login page, landing page or the menu). Opens on the dashboard.
+- **Customer app**: the shop's ordering page (`/order/<shop-slug>`) has its own manifest, so a customer who saves it
+  to their home screen gets that shop's "order laundry" app, not the staff app. The button appears after they place an order.
+- Android/Chrome shows the native install dialog. iPhone/iPad shows a 3-step *Share > Add to Home Screen* guide.
+- Offline: screens you already opened still load; anything new shows an "You're offline" page. Data is never cached
+  (API and Supabase calls always go live), so orders/payments need internet.
+
+Needs **HTTPS** (a Vercel deploy is fine) or `localhost`. Over plain `http://<lan-ip>:3200` browsers will not offer
+installation. The service worker (`public/sw.js`) only runs in production builds, so test with
+`npm run build && npm start`, not `npm run dev`. Bump `VERSION` in `sw.js` to drop old caches.
+
 ## Deploy (GitHub -> Vercel + Supabase)
 
 1. **Supabase**: create a project. In *SQL Editor* run, in this order, everything in `supabase/migrations/`:

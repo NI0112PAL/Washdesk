@@ -33,7 +33,12 @@
   }
 }
 
-html { -webkit-tap-highlight-color: transparent; }
+html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Installed-app mode: no rubber-band / pull-to-refresh bounce, like a native screen */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+}
 body { background: var(--color-backdrop); color: #0f172a; }
 
 /* Safe area for phone bottom bar */

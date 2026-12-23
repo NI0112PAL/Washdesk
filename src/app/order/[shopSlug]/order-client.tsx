@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Home, MessageCircle, Minus, Phone, Plus, 
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { Logo } from "@/components/ui";
+import { InstallAppButton } from "@/components/pwa/install-button";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { buildCustomerRequestMessage } from "@/lib/messages";
 import { cn, formatCurrency, getWhatsAppUrl } from "@/lib/utils";
@@ -218,6 +219,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
             >
               {t("co.newOrder")}
             </button>
+            <InstallAppButton variant="ghost" size="lg" labelKey="pwa.installShop" className="mt-3 w-full text-lg text-primary" />
           </section>
         ) : (
           <section className="bg-white rounded-3xl shadow-lg border border-slate-200 overflow-hidden">

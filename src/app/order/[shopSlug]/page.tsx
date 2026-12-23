@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { loadPublicStore } from "@/lib/data/public-store";
+import { shortShopName } from "@/lib/utils";
 import { OrderClient, OrderNotFound } from "./order-client";
 
 interface PageProps {
@@ -9,7 +10,11 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { shopSlug } = await params;
   const data = await loadPublicStore(shopSlug);
-  return { title: data ? `${data.shop.name} — Order` : "Order" };
+  return {
+    title: data ? `${data.shop.name} — Order` : "Order",
+    manifest: data ? `/order/${encodeURIComponent(shopSlug)}/manifest.webmanifest` : undefined,
+    appleWebApp: data ? { capable: true, title: shortShopName(data.shop.name), statusBarStyle: "default" } : undefined,
+  };
 }
 
 export default async function OrderPage({ params }: PageProps) {

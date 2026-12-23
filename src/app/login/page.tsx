@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { InstallAppButton } from "@/components/pwa/install-button";
 import { isSupabaseConfigured } from "@/lib/demo-data";
 import { Button, Input, Logo } from "@/components/ui";
 import type { DemoPersona } from "@/lib/data/demo-repo";
@@ -104,6 +105,8 @@ export default function LoginPage() {
             <Logo tagline className="lg:hidden" />
             <LanguageSwitcher className="ml-auto" />
           </div>
+
+          <InstallAppButton variant="outline" className="w-full mb-6" />
 
           <h1 className="text-2xl font-bold text-slate-900">{mode === "login" ? t("login.welcomeBack") : t("login.createAccount")}</h1>
           <p className="text-sm text-slate-500 mt-1 mb-6">{mode === "login" ? t("login.signInSub") : t("login.signUpSub")}</p>
