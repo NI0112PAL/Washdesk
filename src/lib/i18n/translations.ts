@@ -1,3 +1,5 @@
+import { EXTRA, type ExtraKey } from "./extra";
+
 export type Locale = "en" | "hi" | "gu";
 
 export const LOCALE_LABELS: Record<Locale, string> = {
@@ -6,7 +8,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   gu: "ગુજરાતી",
 };
 
-export const translations = {
+const base = {
   en: {
     // Nav & Layout
     "nav.dashboard": "Dashboard",
@@ -671,7 +673,20 @@ export const translations = {
   },
 } as const;
 
-export type TranslationKey = keyof typeof translations.en;
+type BaseKey = keyof typeof base.en;
+export type TranslationKey = BaseKey | ExtraKey;
+
+function build(locale: Locale, idx: 0 | 1 | 2): Record<TranslationKey, string> {
+  const out: Record<string, string> = { ...base[locale] };
+  for (const [k, v] of Object.entries(EXTRA)) out[k] = v[idx];
+  return out as Record<TranslationKey, string>;
+}
+
+export const translations: Record<Locale, Record<TranslationKey, string>> = {
+  en: build("en", 0),
+  hi: build("hi", 1),
+  gu: build("gu", 2),
+};
 
 export const ITEM_NAME_TRANSLATIONS: Record<string, { hi: string; gu: string }> = {
   shirt: { hi: "शर्ट", gu: "શર્ટ" },

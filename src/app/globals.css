@@ -6,72 +6,47 @@
   --color-primary-light: #38BDF8;
   --color-navy: #0A192F;
   --color-navy-light: #112240;
-  --color-accent: #2563EB;
-  --color-accent-light: #3B82F6;
-  --color-backdrop: #F8FAFC;
-  --color-backdrop-alt: #F1F5F9;
-  --color-status-received: #64748B;
-  --color-status-processing: #F59E0B;
-  --color-status-ready: #10B981;
-  --color-status-delivered: #475569;
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-danger: #EF4444;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-backdrop: #F6F8FB;
+  --color-backdrop-alt: #EEF2F7;
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-sheet-up: sheet-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-toast-in: toast-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheet-up {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }
 
-/* Print styles for thermal receipts */
+html { -webkit-tap-highlight-color: transparent; }
+body { background: var(--color-backdrop); color: #0f172a; }
+
+/* Safe area for phone bottom bar */
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* Thermal receipt printing */
 @media print {
-  @page {
-    size: 80mm auto;
-    margin: 2mm;
-  }
-  body {
-    width: 80mm;
-    font-size: 12px;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .print-only {
-    display: block !important;
-  }
+  @page { size: 80mm auto; margin: 2mm; }
+  body { width: 80mm; font-size: 12px; background: #fff; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
 }
-
-.print-only {
-  display: none;
-}
-
-/* Status badge animations */
-.status-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
-}
-
-/* Smooth card transitions */
-.card-hover {
-  transition: all 0.2s ease-in-out;
-}
-.card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
-}
-
-/* Scrollbar styling */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 3px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
-}
+.print-only { display: none; }

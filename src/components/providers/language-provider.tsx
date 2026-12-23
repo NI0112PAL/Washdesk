@@ -37,6 +37,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return;
     const saved = localStorage.getItem(LANG_KEY) as Locale | null;
     if (saved && (saved === "en" || saved === "hi" || saved === "gu")) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLocaleState(saved);
     }
   }, []);

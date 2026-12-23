@@ -1,102 +1,107 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useId } from "react";
+import { createPortal } from "react-dom";
+import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/providers/language-provider";
 
-// ============================================
-// Button Component
-// ============================================
+/* -------------------------------------------------------------------------- */
+/* Button                                                                      */
+/* -------------------------------------------------------------------------- */
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "secondary" | "outline" | "ghost" | "destructive" | "success";
   size?: "sm" | "md" | "lg" | "icon";
+  loading?: boolean;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "md", ...props }, ref) => {
+  ({ className, variant = "default", size = "md", loading, disabled, children, type = "button", ...props }, ref) => {
     const variants = {
-      default: "bg-primary text-white hover:bg-primary-dark shadow-sm",
+      default: "bg-primary text-white hover:bg-primary-dark shadow-sm shadow-primary/20",
       secondary: "bg-navy text-white hover:bg-navy-light shadow-sm",
       outline: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
-      ghost: "text-slate-700 hover:bg-slate-100",
-      destructive: "bg-red-500 text-white hover:bg-red-600 shadow-sm",
-      success: "bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm",
+      ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+      destructive: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
+      success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
     };
     const sizes = {
-      sm: "px-3 py-1.5 text-xs font-medium rounded-md",
-      md: "px-4 py-2 text-sm font-medium rounded-lg",
-      lg: "px-6 py-3 text-base font-semibold rounded-lg",
-      icon: "p-2 rounded-lg",
+      sm: "h-8 px-3 text-xs font-semibold rounded-lg gap-1.5",
+      md: "h-10 px-4 text-sm font-semibold rounded-xl gap-2",
+      lg: "h-12 px-6 text-base font-semibold rounded-xl gap-2",
+      icon: "h-10 w-10 rounded-xl",
     };
     return (
       <button
         ref={ref}
+        type={type}
+        disabled={disabled || loading}
         className={cn(
-          "inline-flex items-center justify-center gap-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+          "inline-flex items-center justify-center whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
           variants[variant],
           sizes[size],
           className
         )}
         {...props}
-      />
+      >
+        {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+        {children}
+      </button>
     );
   }
 );
 Button.displayName = "Button";
 
-// ============================================
-// Card Component
-// ============================================
-export function Card({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "bg-white rounded-xl border border-slate-200 shadow-sm",
-        className
-      )}
-      {...props}
-    />
-  );
+/* -------------------------------------------------------------------------- */
+/* Card                                                                        */
+/* -------------------------------------------------------------------------- */
+export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("bg-white rounded-2xl border border-slate-200/80 shadow-sm", className)} {...props} />;
 }
-
 export function CardHeader({
   className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+  title,
+  icon,
+  action,
+  children,
+}: {
+  className?: string;
+  title?: React.ReactNode;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <div
-      className={cn("px-6 py-4 border-b border-slate-100", className)}
-      {...props}
-    />
+    <div className={cn("px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3", className)}>
+      {title ? (
+        <h2 className="font-semibold text-slate-900 flex items-center gap-2 text-[15px]">
+          {icon && <span className="text-primary">{icon}</span>}
+          {title}
+        </h2>
+      ) : (
+        children
+      )}
+      {action}
+    </div>
   );
 }
-
-export function CardContent({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-6 py-4", className)} {...props} />;
+export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("px-5 py-4", className)} {...props} />;
 }
 
-// ============================================
-// Badge Component
-// ============================================
+/* -------------------------------------------------------------------------- */
+/* Badge + status chips                                                        */
+/* -------------------------------------------------------------------------- */
 export function Badge({
   className,
   variant = "default",
   ...props
-}: React.HTMLAttributes<HTMLSpanElement> & {
-  variant?: "default" | "outline";
-}) {
+}: React.HTMLAttributes<HTMLSpanElement> & { variant?: "default" | "outline" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full border transition-colors",
-        variant === "outline"
-          ? "border-slate-300 text-slate-600"
-          : "border-transparent",
+        "inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full border whitespace-nowrap",
+        variant === "outline" ? "border-slate-300 text-slate-600" : "border-transparent",
         className
       )}
       {...props}
@@ -104,154 +109,236 @@ export function Badge({
   );
 }
 
-// ============================================
-// Input Component
-// ============================================
-export const Input = React.forwardRef<
-  HTMLInputElement,
-  React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }
->(({ className, label, error, ...props }, ref) => (
-  <div className="space-y-1">
-    {label && (
-      <label className="block text-sm font-medium text-slate-700">
-        {label}
-      </label>
-    )}
-    <input
-      ref={ref}
-      className={cn(
-        "w-full px-3 py-2 bg-white border rounded-lg text-sm placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary",
-        error ? "border-red-300" : "border-slate-300",
-        className
-      )}
-      {...props}
-    />
-    {error && <p className="text-xs text-red-500">{error}</p>}
-  </div>
-));
-Input.displayName = "Input";
+const STATUS_STYLES: Record<string, string> = {
+  Received: "bg-slate-100 text-slate-700",
+  Processing: "bg-amber-100 text-amber-800",
+  Ready: "bg-emerald-100 text-emerald-800",
+  Delivered: "bg-sky-100 text-sky-800",
+  Unpaid: "bg-red-100 text-red-700",
+  Partial: "bg-amber-100 text-amber-800",
+  Paid: "bg-emerald-100 text-emerald-800",
+  active: "bg-emerald-100 text-emerald-800",
+  expired: "bg-red-100 text-red-700",
+  Overdue: "bg-red-100 text-red-700",
+};
+const STATUS_DOT: Record<string, string> = {
+  Received: "bg-slate-400",
+  Processing: "bg-amber-500",
+  Ready: "bg-emerald-500",
+  Delivered: "bg-sky-500",
+  Unpaid: "bg-red-500",
+  Partial: "bg-amber-500",
+  Paid: "bg-emerald-500",
+  active: "bg-emerald-500",
+  expired: "bg-red-500",
+  Overdue: "bg-red-500",
+};
 
-// ============================================
-// Textarea Component
-// ============================================
-export const Textarea = React.forwardRef<
-  HTMLTextAreaElement,
-  React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string }
->(({ className, label, ...props }, ref) => (
-  <div className="space-y-1">
-    {label && (
-      <label className="block text-sm font-medium text-slate-700">
-        {label}
-      </label>
-    )}
-    <textarea
-      ref={ref}
-      className={cn(
-        "w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary resize-none",
-        className
-      )}
-      rows={3}
-      {...props}
-    />
-  </div>
-));
-Textarea.displayName = "Textarea";
-
-// ============================================
-// Select Component
-// ============================================
-export function Select({
-  className,
-  label,
-  options,
-  ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement> & {
-  label?: string;
-  options: { value: string; label: string }[];
-}) {
+/** One badge for order status, payment status and subscription status (translated). */
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
+  const { tStatus } = useLanguage();
   return (
-    <div className="space-y-1">
+    <Badge className={STATUS_STYLES[status] ?? "bg-slate-100 text-slate-600"}>
+      <span className={cn("w-1.5 h-1.5 rounded-full", STATUS_DOT[status] ?? "bg-slate-400")} />
+      {label ?? tStatus(status)}
+    </Badge>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Form fields                                                                 */
+/* -------------------------------------------------------------------------- */
+const fieldBase =
+  "w-full bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary disabled:bg-slate-50 disabled:text-slate-500";
+
+interface FieldProps {
+  label?: string;
+  hint?: string;
+  error?: string;
+}
+
+function FieldWrap({ label, hint, error, id, className, children }: FieldProps & { id: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn("space-y-1.5", className)}>
       {label && (
-        <label className="block text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="block text-sm font-medium text-slate-700">
           {label}
         </label>
       )}
-      <select
-        className={cn(
-          "w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary",
-          className
-        )}
-        {...props}
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+      {children}
+      {error ? (
+        <p className="text-xs text-red-600">{error}</p>
+      ) : hint ? (
+        <p className="text-xs text-slate-500">{hint}</p>
+      ) : null}
     </div>
   );
 }
 
-// ============================================
-// Modal / Dialog Component
-// ============================================
+export const Input = React.forwardRef<
+  HTMLInputElement,
+  React.InputHTMLAttributes<HTMLInputElement> & FieldProps & { icon?: React.ReactNode; wrapperClassName?: string }
+>(({ className, wrapperClassName, label, hint, error, icon, id, ...props }, ref) => {
+  const auto = useId();
+  const fid = id ?? auto;
+  return (
+    <FieldWrap label={label} hint={hint} error={error} id={fid} className={wrapperClassName}>
+      <div className="relative">
+        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">{icon}</span>}
+        <input
+          ref={ref}
+          id={fid}
+          className={cn(fieldBase, "h-11 px-3.5", icon && "pl-10", error && "border-red-400 focus:ring-red-200", className)}
+          {...props}
+        />
+      </div>
+    </FieldWrap>
+  );
+});
+Input.displayName = "Input";
+
+export const Textarea = React.forwardRef<
+  HTMLTextAreaElement,
+  React.TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps
+>(({ className, label, hint, error, id, ...props }, ref) => {
+  const auto = useId();
+  const fid = id ?? auto;
+  return (
+    <FieldWrap label={label} hint={hint} error={error} id={fid}>
+      <textarea ref={ref} id={fid} rows={3} className={cn(fieldBase, "px-3.5 py-2.5 resize-none", className)} {...props} />
+    </FieldWrap>
+  );
+});
+Textarea.displayName = "Textarea";
+
+export function Select({
+  label,
+  hint,
+  error,
+  options,
+  className,
+  wrapperClassName,
+  id,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement> &
+  FieldProps & { options: { value: string; label: string }[]; wrapperClassName?: string }) {
+  const auto = useId();
+  const fid = id ?? auto;
+  return (
+    <FieldWrap label={label} hint={hint} error={error} id={fid} className={wrapperClassName}>
+      <select id={fid} className={cn(fieldBase, "h-11 px-3 cursor-pointer", className)} {...props}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </FieldWrap>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Modal (bottom sheet on phones)                                              */
+/* -------------------------------------------------------------------------- */
 export function Modal({
   open,
   onClose,
   title,
   children,
   className,
+  footer,
 }: {
   open: boolean;
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
   className?: string;
+  footer?: React.ReactNode;
 }) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
       <div
         className={cn(
-          "relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto",
+          "relative bg-white w-full sm:max-w-lg max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up",
           className
         )}
       >
         {title && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h3 className="text-lg font-semibold text-navy">{title}</h3>
-            <button
-              onClick={onClose}
-              className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+            <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <X className="w-5 h-5" />
             </button>
           </div>
         )}
-        <div className="p-6">{children}</div>
+        <div className="p-5 overflow-y-auto">{children}</div>
+        {footer && <div className="px-5 py-4 border-t border-slate-100 shrink-0 flex gap-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
-// ============================================
-// Tabs Component
-// ============================================
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  danger,
+  loading,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  danger?: boolean;
+  loading?: boolean;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      className="sm:max-w-md"
+      footer={
+        <>
+          <Button variant="outline" className="flex-1" onClick={onClose}>
+            {cancelLabel}
+          </Button>
+          <Button variant={danger ? "destructive" : "default"} className="flex-1" onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">{message}</p>
+    </Modal>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tabs (scrollable pills)                                                     */
+/* -------------------------------------------------------------------------- */
 export function Tabs({
   tabs,
   activeTab,
@@ -264,31 +351,24 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex gap-1 p-1 bg-slate-100 rounded-xl w-fit",
-        className
-      )}
-    >
+    <div className={cn("flex gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full no-scrollbar", className)} role="tablist">
       {tabs.map((tab) => (
         <button
           key={tab.value}
+          role="tab"
+          aria-selected={activeTab === tab.value}
           onClick={() => onChange(tab.value)}
           className={cn(
-            "px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150 cursor-pointer",
-            activeTab === tab.value
-              ? "bg-white text-navy shadow-sm"
-              : "text-slate-500 hover:text-slate-700"
+            "px-3.5 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer",
+            activeTab === tab.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
           )}
         >
           {tab.label}
           {tab.count !== undefined && (
             <span
               className={cn(
-                "ml-2 px-1.5 py-0.5 text-xs rounded-full",
-                activeTab === tab.value
-                  ? "bg-primary/10 text-primary"
-                  : "bg-slate-200 text-slate-500"
+                "ml-1.5 px-1.5 py-0.5 text-xs rounded-full tabular-nums",
+                activeTab === tab.value ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
               )}
             >
               {tab.count}
@@ -300,20 +380,17 @@ export function Tabs({
   );
 }
 
-// ============================================
-// Loading Spinner
-// ============================================
+/* -------------------------------------------------------------------------- */
+/* Feedback: spinner, skeleton, empty state, page header, stat                 */
+/* -------------------------------------------------------------------------- */
 export function Spinner({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn("animate-spin rounded-full border-2 border-primary border-t-transparent w-5 h-5", className)}
-    />
-  );
+  return <Loader2 className={cn("animate-spin text-primary w-5 h-5", className)} aria-label="Loading" />;
 }
 
-// ============================================
-// Empty State
-// ============================================
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-lg bg-slate-200/70", className)} />;
+}
+
 export function EmptyState({
   icon,
   title,
@@ -326,35 +403,118 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      {icon && <div className="mb-4 text-slate-300">{icon}</div>}
-      <h3 className="text-lg font-semibold text-slate-600 mb-1">{title}</h3>
-      {description && (
-        <p className="text-sm text-slate-400 max-w-sm">{description}</p>
-      )}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex flex-col items-center justify-center py-14 px-4 text-center">
+      {icon && <div className="mb-4 w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">{icon}</div>}
+      <h3 className="text-base font-semibold text-slate-800 mb-1">{title}</h3>
+      {description && <p className="text-sm text-slate-500 max-w-sm">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
-// ============================================
-// Status Badge Component
-// ============================================
-export function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    Received: "bg-slate-100 text-slate-700",
-    Processing: "bg-amber-50 text-amber-700",
-    Ready: "bg-emerald-50 text-emerald-700",
-    Delivered: "bg-slate-700 text-white",
-    Unpaid: "bg-red-50 text-red-700",
-    Partial: "bg-amber-50 text-amber-700",
-    Paid: "bg-emerald-50 text-emerald-700",
-    active: "bg-emerald-50 text-emerald-700",
-    expired: "bg-red-50 text-red-700",
-  };
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
-    <Badge className={styles[status] || "bg-slate-100 text-slate-600"}>
-      {status}
-    </Badge>
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
+        {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+    </div>
+  );
+}
+
+export function StatCard({
+  label,
+  value,
+  icon,
+  tone = "primary",
+  hint,
+  href,
+}: {
+  label: string;
+  value: React.ReactNode;
+  icon: React.ReactNode;
+  tone?: "primary" | "emerald" | "amber" | "violet" | "red";
+  hint?: string;
+  href?: string;
+}) {
+  const tones = {
+    primary: "bg-sky-100 text-sky-700",
+    emerald: "bg-emerald-100 text-emerald-700",
+    amber: "bg-amber-100 text-amber-700",
+    violet: "bg-violet-100 text-violet-700",
+    red: "bg-red-100 text-red-700",
+  };
+  const inner = (
+    <Card className={cn("p-4 h-full", href && "hover:border-primary/40 hover:shadow-md transition-all")}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{value}</p>
+          {hint && <p className="text-xs text-slate-400 mt-0.5">{hint}</p>}
+        </div>
+        <div className={cn("p-2.5 rounded-xl shrink-0", tones[tone])}>{icon}</div>
+      </div>
+    </Card>
+  );
+  return href ? (
+    <a href={href} className="block">
+      {inner}
+    </a>
+  ) : (
+    inner
+  );
+}
+
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join("") || "?";
+  return (
+    <div
+      className={cn(
+        "w-9 h-9 rounded-full bg-gradient-to-br from-sky-500 to-blue-700 text-white text-xs font-bold flex items-center justify-center shrink-0",
+        className
+      )}
+      aria-hidden
+    >
+      {initials}
+    </div>
+  );
+}
+
+export function Logo({ className, dark = false, size = "md" }: { className?: string; dark?: boolean; size?: "sm" | "md" | "lg" }) {
+  const dim = size === "lg" ? "w-11 h-11" : size === "sm" ? "w-7 h-7" : "w-9 h-9";
+  const text = size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-xl";
+  return (
+    <span className={cn("inline-flex items-center gap-2.5 font-extrabold tracking-tight", text, dark ? "text-white" : "text-slate-900", className)}>
+      <svg viewBox="0 0 40 40" className={dim} aria-hidden>
+        <defs>
+          <linearGradient id="wd-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#38BDF8" />
+            <stop offset="1" stopColor="#0369A1" />
+          </linearGradient>
+        </defs>
+        <rect width="40" height="40" rx="11" fill="url(#wd-g)" />
+        <path d="M20 7.5c4.8 6.2 8.2 10 8.2 14.4a8.2 8.2 0 1 1-16.4 0C11.8 17.5 15.2 13.700 20 7.500Z" fill="#fff" fillOpacity=".95" />
+        <path d="M15.800 22.500c.6 2.300 2.500 3.800 4.800 3.900" stroke="#0369A1" strokeWidth="1.800" strokeLinecap="round" fill="none" />
+      </svg>
+      <span>
+        Wash<span className={dark ? "text-sky-300" : "text-primary"}>Desk</span>
+      </span>
+    </span>
   );
 }

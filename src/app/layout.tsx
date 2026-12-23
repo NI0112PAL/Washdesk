@@ -1,33 +1,33 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/providers/app-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
+import { ToastProvider } from "@/components/ui/toast";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "WashDesk — Smart Laundry & Dry Cleaning Management",
+  title: "WashDesk — Laundry & Dry Cleaning Management",
   description:
-    "High-performance multi-tenant SaaS for Dry Cleaning & Laundry businesses. Manage orders, track garments, and streamline operations.",
-  icons: {
-    icon: "/favicon.ico",
-  },
+    "Multi-store software for laundries and dry cleaners: fast billing, order tracking, payments, team roles and reports.",
+  icons: { icon: "/favicon.ico" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0284C7",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="antialiased">
+    <html lang="en" className={inter.variable}>
+      <body className="antialiased font-sans">
         <LanguageProvider>
-          <AppProvider>{children}</AppProvider>
+          <ToastProvider>
+            <AppProvider>{children}</AppProvider>
+          </ToastProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -1,0 +1,75 @@
+import { DEMO_PUBLIC_SERVICES } from "@/lib/demo-data";
+import type { OrderRequest, RequestStatus } from "@/lib/types/database";
+
+/**
+ * Demo mode only (no Supabase keys). The demo database lives in the owner's browser (localStorage),
+ * but a customer opens the order page on a *different* phone, so requests need a tiny server-side
+ * inbox. Kept in memory: it resets when the server restarts. Real mode uses the order_requests table.
+ */
+const g = globalThis as unknown as { __washdeskDemoRequests?: OrderRequest[] };
+const store = (): OrderRequest[] => (g.__washdeskDemoRequests ??= []);
+
+export const DEMO_SHOP_ID = "demo-store-1";
+
+export interface NewRequestInput {
+  name: string;
+  phone: string;
+  address: string;
+  pickup: boolean;
+  note: string;
+  items: { service_id: string; qty: number }[];
+}
+
+export function validateRequest(b: unknown): NewRequestInput {
+  const x = (b ?? {}) as Record<string, unknown>;
+  const name = String(x.name ?? "").trim();
+  const phone = String(x.phone ?? "");
+  const address = String(x.address ?? "").trim();
+  const note = String(x.note ?? "").trim();
+  if (name.length < 2 || name.length > 80) throw new Error("Please enter your name");
+  if (!/^[6-9]\d{9}$/.test(phone)) throw new Error("Enter a valid 10-digit mobile number");
+  if (address.length > 300 || note.length > 300) throw new Error("Address or note is too long");
+  const raw = Array.isArray(x.items) ? x.items : [];
+  if (raw.length === 0 || raw.length > 40) throw new Error("Add at least one item");
+  const items = raw.map((i) => {
+    const r = i as Record<string, unknown>;
+    const qty = Number(r.qty);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) throw new Error("Invalid quantity");
+    return { service_id: String(r.service_id ?? ""), qty };
+  });
+  return { name, phone, address, pickup: x.pickup !== false, note, items };
+}
+
+export function addDemoRequest(input: NewRequestInput): OrderRequest {
+  const items = input.items.map((i) => {
+    const svc = DEMO_PUBLIC_SERVICES.find((s) => s.id === i.service_id);
+    if (!svc) throw new Error("Unknown item");
+    return { service_id: svc.id, item_name: svc.item_name, service_type: svc.service_type, qty: i.qty, price: svc.price };
+  });
+  const req: OrderRequest = {
+    id: `req-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    shop_id: DEMO_SHOP_ID,
+    name: input.name,
+    phone: input.phone,
+    address: input.address,
+    pickup: input.pickup,
+    note: input.note,
+    items,
+    est_total: items.reduce((n, i) => n + i.qty * i.price, 0),
+    status: "new",
+    order_id: null,
+    created_at: new Date().toISOString(),
+  };
+  store().unshift(req);
+  if (store().length > 200) store().length = 200;
+  return req;
+}
+
+export const listDemoRequests = (): OrderRequest[] => store();
+
+export function setDemoRequestStatus(id: string, status: RequestStatus, orderId?: string) {
+  const r = store().find((x) => x.id === id);
+  if (!r) throw new Error("Request not found");
+  r.status = status;
+  r.order_id = orderId ?? null;
+}

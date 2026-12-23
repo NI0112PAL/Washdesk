@@ -66,9 +66,13 @@ export function generateOrderDisplay(orderNumber: number): string {
   return `WD-${orderNumber}`;
 }
 
-export function getTrackingUrl(shopSlug: string, orderNumber: number): string {
+/** Tracking links use the order's unguessable public_token (demo orders fall back to order number). */
+export function getTrackingUrl(
+  shopSlug: string,
+  order: { order_number: number; public_token?: string }
+): string {
   const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return `${base}/track/${shopSlug}/${orderNumber}`;
+  return `${base}/track/${shopSlug}/${order.public_token ?? order.order_number}`;
 }
 
 export function generateUpiUrl(params: {
@@ -89,4 +93,10 @@ export function getWhatsAppUrl(phone: string, message: string): string {
   const cleanPhone = phone.replace(/\D/g, "");
   const fullPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+}
+
+/** The link a shop shares with customers (QR, WhatsApp status, shop wall). */
+export function getOrderPageUrl(shopSlug: string, base?: string): string {
+  const root = base || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  return `${root.replace(/\/$/, "")}/order/${shopSlug}`;
 }
