@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Order, Customer, ServiceItem, Store, Payment, OrderEvent, Counter } from "@/lib/mongodb/models";
 import { assertStore, errorResponse, requireUser } from "@/lib/access";
 import crypto from "crypto";
+import { deliverySettings, quoteDelivery } from "@/lib/delivery";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,6 +17,11 @@ async function create(request: NextRequest) {
   const user = a.user;
   const input = await request.json();
   const { storeId, phone, name, address, items, advance, method, deliveryDate, createdAt } = input;
+  const pickup = input.pickup === true;
+  const km = input.distanceKm === null || input.distanceKm === undefined || input.distanceKm === "" ? null : Number(input.distanceKm);
+  if (km !== null && !(Number.isFinite(km) && km >= 0 && km <= 500)) {
+    return NextResponse.json({ error: "Invalid distance" }, { status: 400 });
+  }
   if (!storeId || !phone || !name || !Array.isArray(items) || !items.length || !deliveryDate) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
@@ -51,7 +57,15 @@ async function create(request: NextRequest) {
     };
   });
 
-  const totalAmount = orderItems.reduce((sum: number, it: { qty: number; price: number }) => sum + it.qty * it.price, 0);
+  const itemsTotal = orderItems.reduce((sum: number, it: { qty: number; price: number }) => sum + it.qty * it.price, 0);
+  // Pick & drop charge from the store's own rules (staff set the km; unknown km bills only Fast).
+  // Staff chose to deliver, so no max-range cap here (that guard is for the public order page).
+  const rules = deliverySettings(store.delivery);
+  const express = pickup && input.express === true && rules.express_enabled;
+  const quote = pickup ? quoteDelivery({ ...rules, max_km: Infinity }, { subtotal: itemsTotal, km, express }) : null;
+  const deliveryFee = quote?.delivery_fee ?? 0;
+  const expressFee = quote?.express_fee ?? 0;
+  const totalAmount = itemsTotal + deliveryFee + expressFee;
   const advancePaid = Math.min(Math.max(Number(advance) || 0, 0), totalAmount);
   const balanceAmount = totalAmount - advancePaid;
 
@@ -71,6 +85,11 @@ async function create(request: NextRequest) {
     payment_status: advancePaid >= totalAmount ? "Paid" : advancePaid > 0 ? "Partial" : "Unpaid",
     order_status: "Received",
     delivery_date: deliveryDate,
+    pickup,
+    express,
+    distance_km: pickup && km !== null ? Math.round(km * 10) / 10 : null,
+    delivery_fee: deliveryFee,
+    express_fee: expressFee,
     created_at: createdAt ? new Date(createdAt) : new Date(),
   });
 

@@ -58,7 +58,7 @@ Button.displayName = "Button";
 /* Card                                                                        */
 /* -------------------------------------------------------------------------- */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("bg-white rounded-2xl border border-slate-200/80 shadow-sm", className)} {...props} />;
+  return <div className={cn("glass rounded-2xl border", className)} {...props} />;
 }
 export function CardHeader({
   className,
@@ -151,7 +151,7 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
 /* Form fields                                                                 */
 /* -------------------------------------------------------------------------- */
 const fieldBase =
-  "w-full bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full bg-white/80 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary disabled:bg-slate-50 disabled:text-slate-500";
 
 interface FieldProps {
   label?: string;
@@ -271,11 +271,11 @@ export function Modal({
 
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
+    <div className="theme-dark fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-[3px] animate-fade-in" onClick={onClose} />
       <div
         className={cn(
-          "relative bg-white w-full sm:max-w-lg max-h-[92vh] max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up",
+          "relative glass-strong w-full sm:max-w-lg max-h-[92vh] max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up",
           className
         )}
       >

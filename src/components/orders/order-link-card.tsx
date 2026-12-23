@@ -33,7 +33,7 @@ export function OrderLinkCard({ slug, phone }: { slug: string; phone: string }) 
     <Card>
       <CardHeader title={t("share.title")} icon={<Link2 className="w-4 h-4" />} />
       <div className="p-5 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-5 items-start">
-        <div className="bg-white border border-slate-200 rounded-xl p-3 justify-self-center">
+        <div className="bg-[#fff] border border-slate-200 rounded-xl p-3 justify-self-center">
           {url ? <QRCodeSVG value={url} size={140} /> : <div className="w-[140px] h-[140px]" />}
         </div>
         <div className="space-y-3 min-w-0">

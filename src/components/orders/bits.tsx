@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Clock } from "lucide-react";
+import { Clock, Truck, Zap } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Badge, StatusBadge } from "@/components/ui";
@@ -42,6 +42,25 @@ export function OrderStatusPair({ order }: { order: Order }) {
     <div className="flex flex-wrap items-center gap-1.5">
       <StatusBadge status={order.order_status} />
       <StatusBadge status={order.payment_status} />
+      <PickDropTag order={order} />
     </div>
   );
+}
+
+/** "FAST" for fast pick & drop orders, a truck for normal pick & drop; nothing for counter orders. */
+export function PickDropTag({ order }: { order: Pick<Order, "pickup" | "express"> }) {
+  const { t } = useLanguage();
+  if (order.express)
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+        <Zap className="w-3 h-3" /> {t("dl.fastTag")}
+      </span>
+    );
+  if (order.pickup)
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 rounded-full whitespace-nowrap" title={t("dl.title")}>
+        <Truck className="w-3 h-3" /> {t("dl.title")}
+      </span>
+    );
+  return null;
 }

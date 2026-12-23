@@ -8,7 +8,7 @@ import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button, Card, EmptyState, PageHeader, Select, Skeleton, StatusBadge, Tabs } from "@/components/ui";
 import { OrderActions } from "@/components/orders/order-actions";
-import { DeliveryTime, StoreTag } from "@/components/orders/bits";
+import { DeliveryTime, PickDropTag, StoreTag } from "@/components/orders/bits";
 import { cn, formatCurrency, formatDate, generateOrderDisplay } from "@/lib/utils";
 import type { OrderPage } from "@/lib/data/types";
 import type { OrderStatus, PaymentStatus } from "@/lib/types/database";
@@ -170,7 +170,7 @@ function OrdersInner() {
                     </td>
                     <td className="px-3 py-3"><DeliveryTime order={o} /></td>
                     <td className="px-3 py-3">
-                      <div className="flex flex-col items-start gap-1"><StatusBadge status={o.order_status} /><StatusBadge status={o.payment_status} /></div>
+                      <div className="flex flex-col items-start gap-1"><StatusBadge status={o.order_status} /><StatusBadge status={o.payment_status} /><PickDropTag order={o} /></div>
                     </td>
                     <td className="px-5 py-3"><div className="flex justify-end"><OrderActions order={o} onChanged={load} className="flex-nowrap whitespace-nowrap" /></div></td>
                   </tr>
@@ -194,7 +194,7 @@ function OrdersInner() {
                     {o.balance_amount > 0 && <p className="text-xs text-red-600 tabular-nums">{t("common.due")} {formatCurrency(o.balance_amount)}</p>}
                   </div>
                 </Link>
-                <div className="flex flex-wrap items-center gap-1.5"><StatusBadge status={o.order_status} /><StatusBadge status={o.payment_status} /></div>
+                <div className="flex flex-wrap items-center gap-1.5"><StatusBadge status={o.order_status} /><StatusBadge status={o.payment_status} /><PickDropTag order={o} /></div>
                 <div className="pt-3 border-t border-slate-100"><OrderActions order={o} onChanged={load} /></div>
               </Card>
             ))}

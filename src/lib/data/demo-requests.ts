@@ -1,4 +1,5 @@
-import { DEMO_PUBLIC_SERVICES } from "@/lib/demo-data";
+import { DEMO_PUBLIC_SERVICES, DEMO_TRACKING_STORE } from "@/lib/demo-data";
+import { deliverySettings, distanceKm, isLatLng, quoteDelivery, storeLocation, type LatLng } from "@/lib/delivery";
 import type { OrderRequest, RequestStatus } from "@/lib/types/database";
 
 /**
@@ -16,8 +17,26 @@ export interface NewRequestInput {
   phone: string;
   address: string;
   pickup: boolean;
+  express: boolean;
+  /** Customer's GPS location (pick & drop only). */
+  location: LatLng | null;
   note: string;
   items: { service_id: string; qty: number }[];
+}
+
+/** Server-side pick & drop charge for a customer request: distance from the shop's saved location, never the browser's own km. */
+export function quoteRequest(
+  store: { lat?: unknown; lng?: unknown; delivery?: unknown },
+  input: Pick<NewRequestInput, "pickup" | "express" | "location">,
+  subtotal: number
+) {
+  if (!input.pickup) return { express: false, location: null, distance_km: null, delivery_fee: 0, express_fee: 0 };
+  const rules = deliverySettings(store.delivery);
+  const express = input.express && rules.express_enabled;
+  const shopAt = storeLocation(store);
+  const distance_km = shopAt && input.location ? distanceKm(shopAt, input.location) : null;
+  const q = quoteDelivery(rules, { subtotal, km: distance_km, express });
+  return { express, location: input.location, distance_km, delivery_fee: q.delivery_fee, express_fee: q.express_fee };
 }
 
 export function validateRequest(b: unknown): NewRequestInput {
@@ -37,7 +56,10 @@ export function validateRequest(b: unknown): NewRequestInput {
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) throw new Error("Invalid quantity");
     return { service_id: String(r.service_id ?? ""), qty };
   });
-  return { name, phone, address, pickup: x.pickup !== false, note, items };
+  const pickup = x.pickup !== false;
+  const loc = x.location as Record<string, unknown> | null | undefined;
+  const location = loc && isLatLng({ lat: Number(loc.lat), lng: Number(loc.lng) }) ? { lat: Number(loc.lat), lng: Number(loc.lng) } : null;
+  return { name, phone, address, pickup, express: pickup && x.express === true, location: pickup ? location : null, note, items };
 }
 
 export function addDemoRequest(input: NewRequestInput): OrderRequest {
@@ -46,6 +68,7 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
     if (!svc) throw new Error("Unknown item");
     return { service_id: svc.id, item_name: svc.item_name, service_type: svc.service_type, qty: i.qty, price: svc.price };
   });
+  const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
   const req: OrderRequest = {
     id: `req-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     shop_id: DEMO_SHOP_ID,
@@ -55,10 +78,11 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
     pickup: input.pickup,
     note: input.note,
     items,
-    est_total: items.reduce((n, i) => n + i.qty * i.price, 0),
+    est_total: subtotal,
     status: "new",
     order_id: null,
     created_at: new Date().toISOString(),
+    ...quoteRequest(DEMO_TRACKING_STORE, input, subtotal),
   };
   store().unshift(req);
   if (store().length > 200) store().length = 200;

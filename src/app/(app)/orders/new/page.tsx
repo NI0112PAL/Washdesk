@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle, Home, Inbox, Lock, MessageCircle, Minus, Plus, Printer, Search, ShoppingBag, Store as StoreIcon, StickyNote, Trash2, UserPlus, X } from "lucide-react";
+import { CheckCircle, Home, Inbox, Lock, MapPin, MessageCircle, Minus, Plus, Printer, Search, ShoppingBag, Store as StoreIcon, StickyNote, Trash2, Truck, UserPlus, X, Zap } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
@@ -12,6 +12,7 @@ import { GarmentIcon } from "@/components/ui/garment-icon";
 import { cn, formatCurrency, generateOrderDisplay } from "@/lib/utils";
 import { SERVICE_TYPES, type Customer, type OrderRequest, type PaymentMethod, type ServiceItem } from "@/lib/types/database";
 import type { TranslationKey } from "@/lib/i18n/translations";
+import { deliverySettings, fill, mapsLink, quoteDelivery } from "@/lib/delivery";
 
 interface CartLine { service: ServiceItem; qty: number; notes: string }
 
@@ -59,6 +60,10 @@ export default function NewOrderPage() {
   const [deliveryAt, setDeliveryAt] = useState(() => inHours(48));
   const [preset, setPreset] = useState(48);
   const [orderAt, setOrderAt] = useState(() => toLocalInput(new Date()));
+  // Home pick & drop
+  const [pickup, setPickup] = useState(false);
+  const [express, setExpress] = useState(false);
+  const [kmText, setKmText] = useState("");
 
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
@@ -83,6 +88,10 @@ export default function NewOrderPage() {
       setPhone(r.phone);
       setName(r.name);
       setAddress(r.address);
+      setPickup(r.pickup);
+      setExpress(r.pickup && r.express === true);
+      setKmText(r.pickup && typeof r.distance_km === "number" ? String(r.distance_km) : "");
+      if (r.pickup && r.express) { setPreset(PRESETS[0].hours); setDeliveryAt(inHours(PRESETS[0].hours)); }
     }).catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,8 +138,17 @@ export default function NewOrderPage() {
 
   useEffect(() => phoneRef.current?.focus(), []);
 
-  const total = cart.reduce((a, l) => a + l.service.price * l.qty, 0);
+  const itemsTotal = cart.reduce((a, l) => a + l.service.price * l.qty, 0);
   const itemCount = cart.reduce((a, l) => a + l.qty, 0);
+  // Same rules as the server (staff chose to deliver, so no max-range cap).
+  const rules = deliverySettings(stores.find((s) => s.id === storeId)?.delivery);
+  const kmNum = kmText.trim() === "" ? null : Number(kmText);
+  const km = kmNum !== null && Number.isFinite(kmNum) && kmNum >= 0 && kmNum <= 500 ? kmNum : null;
+  const fast = pickup && express && rules.express_enabled;
+  const quote = quoteDelivery({ ...rules, max_km: Infinity }, { subtotal: itemsTotal, km, express: fast });
+  const deliveryFee = pickup ? quote.delivery_fee ?? 0 : 0;
+  const expressFee = pickup ? quote.express_fee : 0;
+  const total = itemsTotal + deliveryFee + expressFee;
   const advanceNum = Math.max(0, parseFloat(advance) || 0);
   const balance = Math.max(0, total - advanceNum);
   const isNew = phone.length === 10 && !customer && !lookingUp;
@@ -139,6 +157,7 @@ export default function NewOrderPage() {
   if (phone.length !== 10) problems.push(t("pos.errPhone"));
   else if (isNew && !name.trim()) problems.push(t("pos.errName"));
   if (cart.length === 0) problems.push(t("pos.errItems"));
+  if (pickup && kmText.trim() !== "" && km === null) problems.push(t("dl.distanceHint"));
   if (advanceNum > total) problems.push(t("pos.errAdvance"));
   if (new Date(deliveryAt).getTime() < new Date(orderAt).getTime()) problems.push(t("pos.errDelivery"));
   const canSubmit = problems.length === 0 && !busy && !locked;
@@ -175,6 +194,9 @@ export default function NewOrderPage() {
         method,
         deliveryDate: new Date(deliveryAt).toISOString(),
         createdAt: new Date(orderAt).toISOString(),
+        pickup,
+        express: fast,
+        distanceKm: pickup ? km : null,
       });
       if (request) {
         // Best effort: the order exists either way.
@@ -200,6 +222,7 @@ export default function NewOrderPage() {
     setPhone(""); setCustomer(null); setName(""); setAddress(""); setCart([]); setAdvance("");
     setMethod("cash"); setDeliveryAt(inHours(48)); setPreset(48); setOrderAt(toLocalInput(new Date())); setDone(null);
     setRequest(null);
+    setPickup(false); setExpress(false); setKmText("");
     window.history.replaceState(null, "", "/orders/new");
     setTimeout(() => phoneRef.current?.focus(), 50);
   }
@@ -266,7 +289,50 @@ export default function NewOrderPage() {
 
       {cart.length > 0 && (
         <div className="space-y-4 border-t border-slate-200 pt-4">
-          <div className="flex justify-between text-sm"><span className="text-slate-500">{t("pos.subtotal")} ({itemCount} {t("common.items")})</span><span className="font-bold text-lg tabular-nums">{formatCurrency(total)}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-slate-500">{t("pos.subtotal")} ({itemCount} {t("common.items")})</span><span className="font-bold text-lg tabular-nums">{formatCurrency(itemsTotal)}</span></div>
+
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: false, label: t("dl.counter"), icon: StoreIcon },
+                { value: true, label: t("dl.title"), icon: Truck },
+              ].map((o) => (
+                <button key={String(o.value)} type="button" aria-pressed={pickup === o.value} onClick={() => setPickup(o.value)} className={cn("min-h-10 px-2 py-1.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 text-center leading-tight cursor-pointer", pickup === o.value ? "border-primary bg-primary/10 text-primary" : "border-slate-300 text-slate-600 hover:bg-slate-50")}>
+                  <o.icon className="w-4 h-4 shrink-0" /> {o.label}
+                </button>
+              ))}
+            </div>
+            {pickup && (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                <div className={cn("grid gap-2 items-end", rules.express_enabled ? "grid-cols-2" : "grid-cols-1")}>
+                  <Input label={t("dl.distance")} type="number" inputMode="decimal" min={0} max={500} step={0.1} placeholder="0.0" value={kmText} onChange={(e) => setKmText(e.target.value)} />
+                  {rules.express_enabled && (
+                    <button
+                      type="button"
+                      aria-pressed={express}
+                      onClick={() => {
+                        const on = !express;
+                        setExpress(on);
+                        if (on) { setPreset(PRESETS[0].hours); setDeliveryAt(inHours(PRESETS[0].hours)); }
+                      }}
+                      className={cn("h-11 px-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-center gap-1 cursor-pointer", express ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-300 text-slate-600 hover:bg-white")}
+                    >
+                      <Zap className="w-4 h-4 shrink-0" /> {t("dl.fast")}
+                    </button>
+                  )}
+                </div>
+                {km === null && <p className="text-xs text-slate-500">{t("dl.distanceHint")}</p>}
+                <div className="flex justify-between gap-2 text-sm">
+                  <span className="text-slate-500">{t("dl.charge")}{km !== null && quote.extra_km > 0 ? ` (${fill(t("dl.extraKm"), { n: quote.extra_km, amt: formatCurrency(rules.per_km) })})` : ""}</span>
+                  <span className={cn("font-semibold tabular-nums shrink-0", km !== null && deliveryFee === 0 && "text-emerald-600")}>{km === null ? "—" : deliveryFee === 0 ? t("dl.free") : formatCurrency(deliveryFee)}</span>
+                </div>
+                {expressFee > 0 && (
+                  <div className="flex justify-between gap-2 text-sm"><span className="text-slate-500">{t("dl.fast")}</span><span className="font-semibold tabular-nums">{formatCurrency(expressFee)}</span></div>
+                )}
+                <div className="flex justify-between gap-2 text-sm font-bold border-t border-slate-200 pt-2"><span>{t("common.total")}</span><span className="tabular-nums">{formatCurrency(total)}</span></div>
+              </div>
+            )}
+          </div>
 
           <div>
             <Input label={t("pos.advanceLabel")} type="number" inputMode="decimal" min={0} max={total} placeholder="0" value={advance} onChange={(e) => setAdvance(e.target.value)} />
@@ -329,6 +395,16 @@ export default function NewOrderPage() {
             {request.pickup ? <Home className="w-4 h-4" /> : <StoreIcon className="w-4 h-4" />}
             {request.pickup ? t("req.pickup") : t("req.dropoff")}{request.address ? ` — ${request.address}` : ""}
           </p>
+          {request.pickup && (request.express || request.location) && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {request.express && <span className="inline-flex items-center gap-1 font-semibold text-amber-800"><Zap className="w-4 h-4" /> {t("dl.fast")}</span>}
+              {request.location && (
+                <a href={mapsLink(request.location)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+                  <MapPin className="w-4 h-4" /> {t("dl.customerLocation")}{typeof request.distance_km === "number" ? ` · ${fill(t("dl.away"), { km: request.distance_km })}` : ""}
+                </a>
+              )}
+            </p>
+          )}
           {request.note && <p className="mt-1">📝 {request.note}</p>}
         </div>
       )}

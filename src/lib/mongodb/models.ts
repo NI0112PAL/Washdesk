@@ -85,6 +85,9 @@ export interface IStore extends Document {
   whatsapp_enabled: boolean;
   whatsapp_provider: string;
   whatsapp_api_key: string | null;
+  lat: number | null;
+  lng: number | null;
+  delivery: Record<string, unknown> | null;
   created_at: Date;
 }
 
@@ -101,6 +104,10 @@ const StoreSchema = new Schema<IStore>({
   whatsapp_enabled: { type: Boolean, default: false },
   whatsapp_provider: { type: String, default: "AiSensy" },
   whatsapp_api_key: { type: String, default: null },
+  // Pick & drop: shop location + charges (read through deliverySettings(), older stores have none).
+  lat: { type: Number, default: null },
+  lng: { type: Number, default: null },
+  delivery: { type: Schema.Types.Mixed, default: null },
   created_at: { type: Date, default: Date.now },
 });
 
@@ -188,6 +195,11 @@ export interface IOrder extends Document {
   payment_status: "Unpaid" | "Partial" | "Paid";
   order_status: "Received" | "Processing" | "Ready" | "Delivered";
   delivery_date: string;
+  pickup: boolean;
+  express: boolean;
+  distance_km: number | null;
+  delivery_fee: number;
+  express_fee: number;
   created_at: Date;
 }
 
@@ -211,6 +223,12 @@ const OrderSchema = new Schema<IOrder>({
   payment_status: { type: String, enum: ["Unpaid", "Partial", "Paid"], default: "Unpaid" },
   order_status: { type: String, enum: ["Received", "Processing", "Ready", "Delivered"], default: "Received" },
   delivery_date: { type: String, required: true },
+  // Home pick & drop. total_amount already includes delivery_fee + express_fee.
+  pickup: { type: Boolean, default: false },
+  express: { type: Boolean, default: false },
+  distance_km: { type: Number, default: null },
+  delivery_fee: { type: Number, default: 0 },
+  express_fee: { type: Number, default: 0 },
   created_at: { type: Date, default: Date.now },
 });
 
@@ -265,6 +283,11 @@ export interface IOrderRequest extends Document {
   est_total: number;
   status: "new" | "converted" | "dismissed";
   order_id: mongoose.Types.ObjectId | null;
+  express: boolean;
+  location: { lat: number; lng: number } | null;
+  distance_km: number | null;
+  delivery_fee: number | null;
+  express_fee: number;
   created_at: Date;
 }
 
@@ -287,6 +310,11 @@ const OrderRequestSchema = new Schema<IOrderRequest>({
   est_total: { type: Number, default: 0 },
   status: { type: String, enum: ["new", "converted", "dismissed"], default: "new" },
   order_id: { type: Schema.Types.ObjectId, ref: "Order", default: null },
+  express: { type: Boolean, default: false },
+  location: { type: new Schema({ lat: Number, lng: Number }, { _id: false }), default: null },
+  distance_km: { type: Number, default: null },
+  delivery_fee: { type: Number, default: null }, // null = shop confirms the charge
+  express_fee: { type: Number, default: 0 },
   created_at: { type: Date, default: Date.now },
 });
 

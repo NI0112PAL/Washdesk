@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Store, ServiceItem } from "@/lib/mongodb/models";
 import { assertOrg, assertStore, errorResponse, pick, requireUser } from "@/lib/access";
 import crypto from "crypto";
+import { deliverySettings, isLatLng } from "@/lib/delivery";
 
 const EDITABLE = ["name", "phone", "address", "upi_id", "logo_url", "whatsapp_provider"] as const;
 
@@ -27,6 +28,9 @@ export async function GET(request: NextRequest) {
       upi_id: s.upi_id,
       whatsapp_enabled: s.whatsapp_enabled,
       whatsapp_provider: s.whatsapp_provider,
+      lat: s.lat ?? null,
+      lng: s.lng ?? null,
+      delivery: deliverySettings(s.delivery),
       created_at: s.created_at instanceof Date ? s.created_at.toISOString() : s.created_at,
     }));
     return NextResponse.json({ stores: mapped });
@@ -72,7 +76,16 @@ export async function PATCH(request: NextRequest) {
     const a = await requireUser();
     const { id, ...patch } = await request.json();
     await assertStore(a, id, "store.settings");
-    await Store.findByIdAndUpdate(id, pick(patch, EDITABLE));
+    const update: Record<string, unknown> = pick(patch, EDITABLE);
+    // Shop location: both or neither.
+    if ("lat" in patch || "lng" in patch) {
+      const loc = { lat: patch.lat, lng: patch.lng };
+      if (patch.lat === null && patch.lng === null) Object.assign(update, { lat: null, lng: null });
+      else if (isLatLng(loc)) Object.assign(update, loc);
+      else return NextResponse.json({ error: "Invalid shop location" }, { status: 400 });
+    }
+    if ("delivery" in patch) update.delivery = deliverySettings(patch.delivery);
+    await Store.findByIdAndUpdate(id, update);
     return NextResponse.json({ success: true });
   } catch (e) {
     return errorResponse(e);

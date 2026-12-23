@@ -19,6 +19,8 @@ import { roleHas, highestRole, type Permission } from "@/lib/permissions";
 import { buildOrderMessage } from "@/lib/messages";
 import { getWhatsAppUrl } from "@/lib/utils";
 import { DEMO_CATALOG, DEMO_TRACKING_STORE } from "@/lib/demo-data";
+import { deliverySettings, quoteDelivery } from "@/lib/delivery";
+import { overviewFromRecords } from "@/lib/admin-overview";
 import type {
   CustomerSummary,
   DashboardStats,
@@ -464,6 +466,14 @@ export const demoRepo: Repo = {
       total += svc.price * it.qty;
       return { item_name: svc.item_name, service_type: svc.service_type, qty: it.qty, price: svc.price, notes: it.notes?.trim() || null };
     });
+    // Home pick & drop (staff chose to deliver, so no max-range cap).
+    const pickup = input.pickup === true;
+    const km = pickup && typeof input.distanceKm === "number" && input.distanceKm >= 0 ? Math.round(input.distanceKm * 10) / 10 : null;
+    const rules = deliverySettings(store.delivery);
+    const express = pickup && input.express === true && rules.express_enabled;
+    const quote = pickup ? quoteDelivery({ ...rules, max_km: Infinity }, { subtotal: total, km, express }) : null;
+    const delivery = { pickup, express, distance_km: km, delivery_fee: quote?.delivery_fee ?? 0, express_fee: quote?.express_fee ?? 0 };
+    total += delivery.delivery_fee + delivery.express_fee;
     if (input.advance < 0 || input.advance > total) throw new Error("Advance must be between 0 and the total.");
 
     let customer = db.customers.find((c) => c.org_id === store.org_id && c.phone === input.phone);
@@ -481,6 +491,7 @@ export const demoRepo: Repo = {
       id: uid("ord"), shop_id: store.id, order_number: num, public_token: uid("tok").replace(/-/g, ""),
       customer_id: customer.id, items, total_amount: total, advance_paid: 0, balance_amount: total,
       payment_status: "Unpaid", order_status: "Received", delivery_date: input.deliveryDate, created_at: input.createdAt,
+      ...delivery,
     };
     db.orders.push(order);
     db.events.push({ id: uid("ev"), order_id: order.id, from_status: null, to_status: "Received", changed_by: currentUser(db).id, created_at: order.created_at });
@@ -696,4 +707,33 @@ export const demoRepo: Repo = {
     o.name = patch.name; o.plan = patch.plan; o.subscription_status = patch.status; o.valid_till = patch.validTill;
     save(db);
   },
+
+  async adminListStores() {
+    const db = load();
+    if (currentUser(db).role !== "super_admin") throw new Error("Platform admin only.");
+    return db.stores.map((s) => ({
+      id: s.id, org_id: s.org_id, org_name: db.orgs.find((o) => o.id === s.org_id)?.name ?? "",
+      code: s.code, name: s.name, slug: s.slug, logo_url: s.logo_url, phone: s.phone, address: s.address,
+      upi_id: s.upi_id, whatsapp_enabled: s.whatsapp_enabled, created_at: s.created_at,
+    }));
+  },
+
+  async adminOverview() {
+    const db = load();
+    if (currentUser(db).role !== "super_admin") throw new Error("Platform admin only.");
+    return overviewFromRecords({
+      now: new Date(),
+      orgs: db.orgs,
+      stores: db.stores,
+      plans: DEMO_PLANS,
+      orders: db.orders,
+      payments: db.payments,
+    });
+  },
 };
+
+/** Demo has no plan records, so subscription income is priced from these. */
+const DEMO_PLANS = [
+  { id: "plan-starter", name: "starter", price: 499, duration_days: 30 },
+  { id: "plan-standard", name: "standard", price: 999, duration_days: 30 },
+];

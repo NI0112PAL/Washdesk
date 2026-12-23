@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isMongoConfigured } from "@/lib/demo-data";
-import { addDemoRequest, listDemoRequests, setDemoRequestStatus, validateRequest } from "@/lib/data/demo-requests";
+import { addDemoRequest, listDemoRequests, quoteRequest, setDemoRequestStatus, validateRequest } from "@/lib/data/demo-requests";
 import { connectDB } from "@/lib/mongodb/connection";
-import { Store, OrderRequest } from "@/lib/mongodb/models";
+import { Store, OrderRequest, ServiceItem } from "@/lib/mongodb/models";
 import type { RequestStatus } from "@/lib/types/database";
 
 export async function POST(request: NextRequest) {
@@ -19,9 +19,21 @@ export async function POST(request: NextRequest) {
 
     await connectDB();
     const store = await Store.findOne({ slug }).lean();
-    if (!store) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
+    if (!store) {
+      // Demo page (/order/demo) with no real "demo" shop in the DB: keep the request in memory, like demo mode.
+      if (slug !== "demo") return NextResponse.json({ error: "Shop not found" }, { status: 404 });
+      const req = addDemoRequest(input);
+      return NextResponse.json({ ok: true, id: req.id });
+    }
 
-    const estTotal = (input.items as unknown as { qty: number; price: number }[]).reduce((a: number, it) => a + it.qty * (it.price || 0), 0);
+    // Price every line from the shop's own rate list (never trust prices from the browser).
+    const services = await ServiceItem.find({ shop_id: store._id }).lean();
+    const items = input.items.map((i) => {
+      const svc = services.find((s) => String(s._id) === i.service_id);
+      if (!svc) throw new Error("Unknown item");
+      return { service_id: String(svc._id), item_name: svc.item_name, service_type: svc.service_type, qty: i.qty, price: svc.price };
+    });
+    const estTotal = items.reduce((a, it) => a + it.qty * it.price, 0);
     const req = await OrderRequest.create({
       shop_id: store._id,
       name: input.name,
@@ -29,9 +41,10 @@ export async function POST(request: NextRequest) {
       address: input.address || "",
       pickup: input.pickup || false,
       note: input.note || "",
-      items: input.items,
+      items,
       est_total: estTotal,
       status: "new",
+      ...quoteRequest(store, input, estTotal),
     });
     return NextResponse.json({ ok: true, id: String(req._id) });
   } catch (e) {

@@ -17,6 +17,8 @@ import type {
   Store,
   User,
 } from "@/lib/types/database";
+import type { AdminStore } from "@/lib/types/database";
+import type { AdminOverview } from "@/lib/admin-overview";
 
 /** Everything the app needs to know about the signed-in person. */
 export interface SessionData {
@@ -53,6 +55,10 @@ export interface CreateOrderInput {
   method: PaymentMethod;
   deliveryDate: string; // ISO
   createdAt: string; // ISO
+  /** Home pick & drop; the charge is worked out from the store's delivery settings. */
+  pickup?: boolean;
+  express?: boolean;
+  distanceKm?: number | null;
 }
 
 export interface OrderDetail {
@@ -112,7 +118,7 @@ export interface NotifyResult {
 }
 
 export type StorePatch = Partial<
-  Pick<Store, "name" | "phone" | "address" | "upi_id" | "logo_url" | "whatsapp_provider">
+  Pick<Store, "name" | "phone" | "address" | "upi_id" | "logo_url" | "whatsapp_provider" | "lat" | "lng" | "delivery">
 >;
 
 export type ServiceInput = Pick<ServiceItem, "item_name" | "service_type" | "price" | "icon_name">;
@@ -186,6 +192,10 @@ export interface Repo {
     id: string,
     patch: { name: string; plan: string; status: "active" | "expired"; validTill: string }
   ): Promise<void>;
+  /** Every shop on the platform, with its business name. */
+  adminListStores(): Promise<AdminStore[]>;
+  /** Super Admin dashboard: businesses, subscription income and order revenue. */
+  adminOverview(): Promise<AdminOverview>;
 }
 
 export type { User };

@@ -58,7 +58,7 @@ export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order:
   const visible = showAll ? entries : entries.slice(0, COLLAPSED);
 
   return (
-    <section id="orders" className="bg-white rounded-3xl shadow-lg border border-slate-200 p-4 mb-4" aria-label={t("co.myOrders")}>
+    <section id="orders" className="glass rounded-3xl border p-4 mb-4" aria-label={t("co.myOrders")}>
       <h2 className="flex items-center gap-2 text-2xl font-extrabold text-navy px-1 mb-3">
         <History className="w-6 h-6 text-gold-dark" /> {t("co.myOrders")}
       </h2>

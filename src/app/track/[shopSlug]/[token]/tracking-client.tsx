@@ -56,12 +56,12 @@ export function TrackingClient({
   });
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
+    <div className="glass rounded-2xl border p-6">
       <h3 className="text-sm font-semibold text-navy text-center mb-4">
         {t("track.scanToPay")} — ₹{balanceAmount.toFixed(0)}
       </h3>
       <div className="flex justify-center mb-3">
-        <div className="p-3 bg-white rounded-xl border-2 border-primary/20">
+        <div className="p-3 bg-[#fff] rounded-xl border-2 border-primary/20">
           <QRCodeSVG
             value={upiUrl}
             size={180}

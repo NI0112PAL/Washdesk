@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CreditCard, Download, MessageCircle, Pencil, Plus, Save, Shirt, Store as StoreIcon, Trash2 } from "lucide-react";
+import { CreditCard, Download, LocateFixed, MessageCircle, Pencil, Plus, Save, Shirt, Store as StoreIcon, Trash2, Truck } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
@@ -12,6 +12,13 @@ import { GarmentIcon } from "@/components/ui/garment-icon";
 import { cn, formatCurrency } from "@/lib/utils";
 import { SERVICE_TYPES, type ServiceItem, type ServiceType } from "@/lib/types/database";
 import { exportBackup } from "@/lib/export-backup";
+import { deliverySettings, fill, mapsLink, parseLatLng, quoteDelivery, storeLocation, type DeliverySettings } from "@/lib/delivery";
+
+type DeliveryForm = Record<Exclude<keyof DeliverySettings, "express_enabled">, string> & { express_enabled: boolean };
+const toDeliveryForm = (d: DeliverySettings): DeliveryForm => ({
+  base_free_km: String(d.base_free_km), free_km: String(d.free_km), min_order: String(d.min_order), per_km: String(d.per_km),
+  max_km: String(d.max_km), express_enabled: d.express_enabled, express_fee: String(d.express_fee),
+});
 
 const ICONS = ["shirt", "tshirt", "trouser", "saree", "blazer", "curtain", "blanket", "bedsheet", "towel"];
 
@@ -33,13 +40,62 @@ export default function SettingsPage() {
   const [waKey, setWaKey] = useState("");
   const [orgName, setOrgName] = useState(org?.name ?? "");
   const [saving, setSaving] = useState(false);
+  const [dl, setDl] = useState<DeliveryForm>(() => toDeliveryForm(deliverySettings(null)));
+  const [coords, setCoords] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [savingDl, setSavingDl] = useState(false);
 
   useEffect(() => {
     if (!store) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setForm({ name: store.name, phone: store.phone, address: store.address, upi_id: store.upi_id ?? "", whatsapp_provider: store.whatsapp_provider || "AiSensy" });
     setWaKey("");
+    setDl(toDeliveryForm(deliverySettings(store.delivery)));
+    const at = storeLocation(store);
+    setCoords(at ? `${at.lat}, ${at.lng}` : "");
   }, [store]);
+
+  // What would be saved, with the same clean-up the server does.
+  const dlRules = deliverySettings(dl);
+  const shopAt = coords.trim() ? parseLatLng(coords) : null;
+  const coordsBad = coords.trim() !== "" && !shopAt;
+  const examples = [
+    { amt: Math.max(dlRules.min_order + 51, 250), km: Math.round((dlRules.free_km + 1.4) * 10) / 10 },
+    { amt: Math.max(dlRules.min_order - 49, 100), km: Math.round((dlRules.base_free_km + 0.8) * 10) / 10 },
+  ].filter((e, i) => i === 0 || dlRules.min_order > e.amt);
+
+  function takeShopLocation() {
+    if (!("geolocation" in navigator)) {
+      toast.error(t("dl.locationFail"));
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setCoords(`${Math.round(p.coords.latitude * 1e6) / 1e6}, ${Math.round(p.coords.longitude * 1e6) / 1e6}`);
+        setLocating(false);
+      },
+      () => {
+        toast.error(t("dl.locationFail"));
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  async function saveDelivery() {
+    if (!store || coordsBad) return;
+    setSavingDl(true);
+    try {
+      await repo.updateStore(store.id, { delivery: dlRules, lat: shopAt?.lat ?? null, lng: shopAt?.lng ?? null });
+      await reload();
+      toast.success(t("dl.saved"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("common.error"));
+    } finally {
+      setSavingDl(false);
+    }
+  }
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrgName(org?.name ?? "");
@@ -173,6 +229,84 @@ export default function SettingsPage() {
             <Button onClick={saveStore} loading={saving}><Save className="w-4 h-4" /> {t("settings.saveChanges")}</Button>
           </div>
         </Card>
+
+        {can("store.settings", store.id) && (
+          <Card>
+            <CardHeader title={t("dl.settingsTitle")} icon={<Truck className="w-4 h-4" />} />
+            <div className="p-5 space-y-5">
+              <p className="text-sm text-slate-600">{t("dl.settingsDesc")}</p>
+
+              <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-2">{t("dl.shopLocation")}</h3>
+                <div className="flex flex-col sm:flex-row gap-2 sm:items-start">
+                  <Input
+                    aria-label={t("dl.coords")}
+                    placeholder={t("dl.coords")}
+                    value={coords}
+                    onChange={(e) => setCoords(e.target.value)}
+                    error={coordsBad ? t("dl.coordsInvalid") : undefined}
+                    hint={shopAt ? undefined : t("dl.noLocation")}
+                    wrapperClassName="flex-1"
+                  />
+                  <Button variant="outline" onClick={takeShopLocation} loading={locating} className="shrink-0">
+                    <LocateFixed className="w-4 h-4" /> {t("dl.useHere")}
+                  </Button>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {t("dl.shopLocationHint")}
+                  {shopAt && (
+                    <>
+                      {" "}
+                      <a href={mapsLink(shopAt)} target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">{t("dl.viewMap")}</a>
+                      {" · "}
+                      <button type="button" onClick={() => setCoords("")} className="text-red-600 hover:underline cursor-pointer">{t("dl.clearLocation")}</button>
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <Input label={t("dl.baseFreeKm")} type="number" inputMode="decimal" min={0} step={0.5} value={dl.base_free_km} onChange={(e) => setDl({ ...dl, base_free_km: e.target.value })} />
+                <Input label={t("dl.minOrder")} type="number" inputMode="numeric" min={0} value={dl.min_order} onChange={(e) => setDl({ ...dl, min_order: e.target.value })} />
+                <Input label={t("dl.freeKm")} type="number" inputMode="decimal" min={0} step={0.5} value={dl.free_km} onChange={(e) => setDl({ ...dl, free_km: e.target.value })} />
+                <Input label={t("dl.perKm")} type="number" inputMode="numeric" min={0} value={dl.per_km} onChange={(e) => setDl({ ...dl, per_km: e.target.value })} />
+                <Input label={t("dl.maxKm")} type="number" inputMode="decimal" min={1} value={dl.max_km} onChange={(e) => setDl({ ...dl, max_km: e.target.value })} />
+              </div>
+
+              <div className="flex flex-wrap items-end gap-4">
+                <label className="flex items-center gap-2.5 h-11 text-sm font-medium text-slate-700 cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 accent-primary" checked={dl.express_enabled} onChange={(e) => setDl({ ...dl, express_enabled: e.target.checked })} />
+                  {t("dl.fastOffer")}
+                </label>
+                {dl.express_enabled && (
+                  <Input label={t("dl.fastFee")} type="number" inputMode="numeric" min={0} value={dl.express_fee} onChange={(e) => setDl({ ...dl, express_fee: e.target.value })} wrapperClassName="w-44" />
+                )}
+              </div>
+
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm">
+                <p className="font-semibold text-slate-800 mb-2">{t("dl.examples")}</p>
+                <ul className="space-y-1 text-slate-600">
+                  {examples.map((e) => {
+                    const q = quoteDelivery(dlRules, { subtotal: e.amt, km: e.km, express: false });
+                    return (
+                      <li key={`${e.amt}-${e.km}`} className="flex justify-between gap-3">
+                        <span>{fill(t("dl.exampleRow"), { amt: formatCurrency(e.amt), km: e.km })}</span>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {q.delivery_fee === null ? t("dl.shopConfirms") : q.delivery_fee === 0 ? t("dl.free") : `${formatCurrency(q.delivery_fee)} (${fill(t("dl.extraKm"), { n: q.extra_km, amt: formatCurrency(dlRules.per_km) })})`}
+                        </span>
+                      </li>
+                    );
+                  })}
+                  {dlRules.express_enabled && dlRules.express_fee > 0 && (
+                    <li className="flex justify-between gap-3"><span>{t("dl.fast")}</span><span className="font-semibold text-slate-900 tabular-nums">+ {formatCurrency(dlRules.express_fee)}</span></li>
+                  )}
+                </ul>
+              </div>
+
+              <Button onClick={saveDelivery} loading={savingDl} disabled={coordsBad}><Save className="w-4 h-4" /> {t("settings.saveChanges")}</Button>
+            </div>
+          </Card>
+        )}
 
         <OrderLinkCard slug={store.slug} phone={store.phone} />
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Home, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { Logo } from "@/components/ui";
@@ -10,6 +10,7 @@ import { MyOrders } from "@/components/customer/my-orders";
 import { newRequestId, saveRequest as rememberRequest, type SavedRequest } from "@/lib/customer-history";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { buildCustomerRequestMessage } from "@/lib/messages";
+import { distanceKm, fill, isLatLng, mapsLink, quoteDelivery, type LatLng } from "@/lib/delivery";
 import { cn, formatCurrency, getWhatsAppUrl } from "@/lib/utils";
 import { SERVICE_TYPES, type PublicStorePayload, type ServiceType } from "@/lib/types/database";
 
@@ -45,6 +46,9 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [pickup, setPickup] = useState(true);
+  const [express, setExpress] = useState(false);
+  const [location, setLocation] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState<"idle" | "busy" | "fail">("idle");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
@@ -57,6 +61,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
         setName(saved.name || "");
         setPhone(saved.phone || "");
         setAddress(saved.address || "");
+        if (isLatLng(saved.location)) setLocation(saved.location);
         /* eslint-enable react-hooks/set-state-in-effect */
       }
     } catch {
@@ -73,6 +78,43 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   const count = chosen.reduce((n, s) => n + qty[s.id], 0);
   const total = chosen.reduce((n, s) => n + qty[s.id] * s.price, 0);
   const hasPhone = shop.phone.replace(/\D/g, "").length >= 10;
+
+  // Home pick & drop charge (the server works it out again from the same rules when the order is saved).
+  const rules = shop.delivery;
+  const fast = pickup && express && rules.express_enabled;
+  const km = pickup && location && shop.location ? distanceKm(shop.location, location) : null;
+  const quote = quoteDelivery(rules, { subtotal: total, km, express: fast });
+  const deliveryFee = pickup ? quote.delivery_fee : 0; // null = shop confirms
+  const expressFee = pickup ? quote.express_fee : 0;
+  const grandTotal = total + (deliveryFee ?? 0) + expressFee;
+  // "Add ₹X more for free delivery": only when the bigger-order range would actually lower the charge.
+  const bigger = km !== null && total < rules.min_order ? quoteDelivery(rules, { subtotal: rules.min_order, km, express: false }) : null;
+  const nudge = bigger && bigger.delivery_fee !== null && deliveryFee !== null && bigger.delivery_fee < deliveryFee ? rules.min_order - total : 0;
+  const rupees = (n: number) => formatCurrency(n);
+  const directions = shop.location ? mapsLink(shop.location) : shop.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}` : "";
+  const allFreeKm = rules.min_order > 0 ? rules.base_free_km : rules.free_km;
+  const ruleLines = [
+    allFreeKm > 0 ? fill(t("dl.ruleBase"), { km: allFreeKm }) : null,
+    rules.min_order > 0 && rules.free_km > rules.base_free_km ? fill(t("dl.ruleMin"), { amt: rupees(rules.min_order), km: rules.free_km }) : null,
+    rules.per_km > 0 ? fill(t("dl.rulePerKm"), { amt: rupees(rules.per_km) }) : null,
+  ].filter((x): x is string => x !== null);
+  const feeLabel = (fee: number | null) => (fee === null ? t("dl.shopConfirms") : fee === 0 ? t("dl.free") : rupees(fee));
+
+  function locate() {
+    if (!("geolocation" in navigator)) {
+      setLocating("fail");
+      return;
+    }
+    setLocating("busy");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocation({ lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6 });
+        setLocating("idle");
+      },
+      () => setLocating("fail"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  }
 
   function change(id: string, delta: number) {
     setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(99, (q[id] ?? 0) + delta)) }));
@@ -107,6 +149,11 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       pickup,
       note: note.trim(),
       lines: chosen.map((s) => ({ name: s.item_name, service: s.service_type, qty: qty[s.id], price: s.price })),
+      express: fast,
+      location: pickup ? location : null,
+      distanceKm: km,
+      deliveryFee,
+      expressFee,
     });
     return getWhatsAppUrl(shop.phone, message);
   }
@@ -123,6 +170,8 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
           phone,
           address: address.trim(),
           pickup,
+          express: fast,
+          location: pickup ? location : null,
           note: note.trim(),
           items: chosen.map((s) => ({ service_id: s.id, qty: qty[s.id] })),
         }),
@@ -137,7 +186,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     if (sending) return;
     setSending(true);
     try {
-      localStorage.setItem(SAVED_KEY, JSON.stringify({ name: name.trim(), phone, address: address.trim() }));
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ name: name.trim(), phone, address: address.trim(), location }));
     } catch {
       /* private mode: fine */
     }
@@ -148,7 +197,8 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       slug: shop.slug,
       at: new Date().toISOString(),
       pickup,
-      total,
+      express: fast,
+      total: grandTotal,
       lines: chosen.map((s) => ({ service_id: s.id, item_name: s.item_name, service_type: s.service_type, qty: qty[s.id], price: s.price })),
     });
     // Wait briefly for the save, but never leave the customer stuck on a slow network.
@@ -176,6 +226,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     setQty(next);
     setNote("");
     setPickup(past.pickup);
+    setExpress(past.express === true);
     const detailsOk = name.trim().length >= 2 && /^[6-9]\d{9}$/.test(phone) && address.trim().length >= 5;
     go(detailsOk ? 3 : 2);
   }
@@ -222,7 +273,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
               {shop.address && <p className="text-base text-white/60 truncate">{shop.address}</p>}
             </div>
           </div>
-          {(hasPhone || shop.address) && (
+          {(hasPhone || directions) && (
             <div className="mt-4 grid grid-flow-col auto-cols-fr gap-2">
               {hasPhone && (
                 <a
@@ -240,9 +291,9 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                   <MessageCircle className="w-5 h-5" /> WhatsApp
                 </a>
               )}
-              {shop.address && (
+              {directions && (
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}`}
+                  href={directions}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
@@ -259,7 +310,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       <main ref={topRef} className="max-w-xl mx-auto px-4 -mt-4 scroll-mt-2">
         {!sent && step === 1 && <MyOrders slug={shop.slug} onReorder={reorder} />}
         {sent ? (
-          <section className="bg-white rounded-3xl shadow-lg border border-slate-200 p-6 text-center">
+          <section className="glass rounded-3xl border p-6 text-center">
             <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
               <Check className="w-12 h-12" strokeWidth={3} />
             </div>
@@ -286,7 +337,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
             <InstallAppButton variant="ghost" size="lg" labelKey="pwa.installShop" className="mt-3 w-full text-lg text-primary" />
           </section>
         ) : (
-          <section className="bg-white rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
+          <section className="glass rounded-3xl border overflow-hidden">
             {/* Progress */}
             <div className="px-5 pt-5">
               <p className="text-base font-semibold text-slate-500 mb-2">
@@ -432,6 +483,103 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                       </button>
                     ))}
                   </div>
+
+                  {/* Home pick & drop: charge rules, location, Normal / Fast */}
+                  {pickup && (
+                    <div className="mt-3 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 space-y-4">
+                      {ruleLines.length > 0 && (
+                        <ul className="space-y-1 text-base text-slate-700">
+                          {ruleLines.map((line) => (
+                            <li key={line} className="flex items-start gap-2">
+                              <Check className="w-5 h-5 mt-0.5 text-emerald-600 shrink-0" strokeWidth={3} /> {line}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div>
+                        {location ? (
+                          <div className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 px-3 py-3">
+                            <span className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                              <MapPin className="w-5 h-5" />
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-lg font-bold text-navy leading-tight">{t("dl.locationOk")}</p>
+                              {km !== null && <p className="text-base text-slate-600">{fill(t("dl.away"), { km })}</p>}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={locate}
+                              disabled={locating === "busy"}
+                              className="shrink-0 text-base font-bold text-primary underline underline-offset-4 cursor-pointer disabled:opacity-50"
+                            >
+                              {locating === "busy" ? <LoaderCircle className="w-5 h-5 animate-spin" /> : t("dl.locationAgain")}
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={locate}
+                              disabled={locating === "busy"}
+                              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-navy text-white text-lg font-bold px-3 py-4 active:scale-[0.99] disabled:opacity-70 cursor-pointer"
+                            >
+                              {locating === "busy" ? <LoaderCircle className="w-6 h-6 animate-spin shrink-0" /> : <LocateFixed className="w-6 h-6 shrink-0" />}
+                              {locating === "busy" ? t("dl.locating") : t("dl.useLocation")}
+                            </button>
+                            <p className="mt-2 text-base text-slate-600">{t("dl.useLocationHint")}</p>
+                          </>
+                        )}
+                        {locating === "fail" && <p role="alert" className="mt-2 rounded-xl bg-amber-50 text-amber-900 text-base p-3">{t("dl.locationFail")}</p>}
+                        {quote.out_of_range && km !== null && (
+                          <p className="mt-2 rounded-xl bg-amber-50 text-amber-900 text-base p-3">{fill(t("dl.tooFar"), { km, max: rules.max_km })}</p>
+                        )}
+                      </div>
+
+                      {rules.express_enabled && (
+                        <div className="grid grid-cols-2 gap-3">
+                          {[
+                            { value: false, label: t("dl.normal"), desc: t("dl.normalDesc"), price: "" },
+                            { value: true, label: t("dl.fast"), desc: t("dl.fastDesc"), price: rules.express_fee > 0 ? `+ ${rupees(rules.express_fee)}` : "" },
+                          ].map((o) => (
+                            <button
+                              key={String(o.value)}
+                              type="button"
+                              onClick={() => setExpress(o.value)}
+                              aria-pressed={express === o.value}
+                              className={cn(
+                                "rounded-2xl border-2 p-3 text-left cursor-pointer",
+                                express === o.value ? "border-primary bg-sky-50" : "border-slate-300 bg-white"
+                              )}
+                            >
+                              <span className="flex items-center gap-1.5 text-lg font-bold text-navy leading-tight">
+                                {o.value && <Zap className="w-5 h-5 text-amber-500 shrink-0" />} {o.label}
+                              </span>
+                              <span className="block text-sm text-slate-600 mt-1">{o.desc}</span>
+                              {o.price && <span className="block text-base font-bold text-navy mt-1">{o.price}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {(location || locating === "fail") && (
+                        <div className="rounded-xl bg-white border border-slate-200 px-4 py-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-lg font-bold text-navy">{t("dl.charge")}</span>
+                            <span className={cn("text-xl font-extrabold text-right", deliveryFee === 0 && "text-emerald-600", deliveryFee === null && "text-base text-slate-600")}>
+                              {feeLabel(deliveryFee)}
+                            </span>
+                          </div>
+                          {deliveryFee !== null && quote.extra_km > 0 && (
+                            <p className="text-sm text-slate-500 text-right">{fill(t("dl.extraKm"), { n: quote.extra_km, amt: rupees(rules.per_km) })}</p>
+                          )}
+                        </div>
+                      )}
+                      {nudge > 0 && (
+                        <p className="rounded-xl bg-emerald-50 text-emerald-800 text-base font-semibold p-3">{fill(t("dl.addMore"), { amt: rupees(nudge), km: rules.free_km })}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -470,9 +618,30 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                       <p className="text-xl font-bold shrink-0">{formatCurrency(qty[s.id] * s.price)}</p>
                     </div>
                   ))}
+                  {pickup && (
+                    <>
+                      <div className="flex items-center justify-between gap-3 p-4">
+                        <p className="text-xl font-bold">{t("dl.clothes")}</p>
+                        <p className="text-xl font-bold shrink-0">{rupees(total)}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 p-4">
+                        <div className="min-w-0">
+                          <p className="text-xl font-bold leading-tight">{t("dl.charge")}</p>
+                          {km !== null && <p className="text-base text-slate-500">{fill(t("dl.away"), { km })}</p>}
+                        </div>
+                        <p className={cn("text-xl font-bold shrink-0", deliveryFee === 0 && "text-emerald-600", deliveryFee === null && "text-base text-slate-600")}>{feeLabel(deliveryFee)}</p>
+                      </div>
+                      {expressFee > 0 && (
+                        <div className="flex items-center justify-between gap-3 p-4">
+                          <p className="text-xl font-bold flex items-center gap-1.5"><Zap className="w-5 h-5 text-amber-500 shrink-0" /> {t("dl.fast")}</p>
+                          <p className="text-xl font-bold shrink-0">{rupees(expressFee)}</p>
+                        </div>
+                      )}
+                    </>
+                  )}
                   <div className="flex items-center justify-between p-4 bg-slate-50 rounded-b-2xl">
                     <p className="text-xl font-bold">{t("co.estTotal")}</p>
-                    <p className="text-2xl font-extrabold text-navy">{formatCurrency(total)}</p>
+                    <p className="text-2xl font-extrabold text-navy">{formatCurrency(grandTotal)}</p>
                   </div>
                 </div>
                 <p className="text-base text-slate-600 mt-2 mb-5">{t("co.estNote")}</p>
@@ -480,7 +649,10 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                 <div className="rounded-2xl border-2 border-slate-200 p-4 text-lg space-y-1">
                   <p className="font-bold text-xl">{name}</p>
                   <p>{phone}</p>
-                  <p className="text-slate-600">{pickup ? t("co.pickup") : t("co.dropoff")}</p>
+                  <p className="text-slate-600">
+                    {pickup ? t("co.pickup") : t("co.dropoff")}
+                    {fast && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 text-sm font-bold px-2 py-0.5 align-middle"><Zap className="w-4 h-4" /> {t("dl.fastTag")}</span>}
+                  </p>
                   <p className="text-slate-600">{address}</p>
                   {note && <p className="text-slate-600 italic">“{note}”</p>}
                 </div>
@@ -505,7 +677,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
 
       {/* Sticky action bar */}
       {!sent && (
-        <div className="fixed inset-x-0 bottom-0 z-20 bg-white border-t-2 border-slate-200 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
+        <div className="fixed inset-x-0 bottom-0 z-20 glass-bar border-t">
           <div className="max-w-xl mx-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {error && (
               <p role="alert" className="mb-2 rounded-xl bg-red-50 text-red-700 text-lg font-bold px-4 py-2.5 text-center">

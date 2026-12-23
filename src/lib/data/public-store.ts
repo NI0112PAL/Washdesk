@@ -2,19 +2,26 @@ import { DEMO_PUBLIC_SERVICES, DEMO_TRACKING_STORE, isMongoConfigured } from "@/
 import { connectDB } from "@/lib/mongodb/connection";
 import { Store, ServiceItem } from "@/lib/mongodb/models";
 import type { PublicStorePayload } from "@/lib/types/database";
+import { deliverySettings, storeLocation } from "@/lib/delivery";
+
+function demoPublicStore(): PublicStorePayload {
+  const { name, slug, logo_url, address, phone } = DEMO_TRACKING_STORE;
+  const delivery = deliverySettings(DEMO_TRACKING_STORE.delivery);
+  return { shop: { name, slug, logo_url, address, phone, location: storeLocation(DEMO_TRACKING_STORE), delivery }, services: DEMO_PUBLIC_SERVICES };
+}
 
 export async function loadPublicStore(slug: string): Promise<PublicStorePayload | null> {
-  if (!isMongoConfigured()) {
-    if (slug !== "demo") return null;
-    const { name, slug: s, logo_url, address, phone } = DEMO_TRACKING_STORE;
-    return { shop: { name, slug: s, logo_url, address, phone }, services: DEMO_PUBLIC_SERVICES };
-  }
+  if (!isMongoConfigured()) return slug === "demo" ? demoPublicStore() : null;
   await connectDB();
   const store = await Store.findOne({ slug }).lean();
-  if (!store) return null;
+  // The landing page links to /order/demo: keep it working even when no real shop uses the "demo" slug.
+  if (!store) return slug === "demo" ? demoPublicStore() : null;
   const services = await ServiceItem.find({ shop_id: store._id }).lean();
   return {
-    shop: { name: store.name, slug: store.slug, logo_url: store.logo_url, address: store.address, phone: store.phone },
+    shop: {
+      name: store.name, slug: store.slug, logo_url: store.logo_url, address: store.address, phone: store.phone,
+      location: storeLocation(store), delivery: deliverySettings(store.delivery),
+    },
     services: services.map((s) => ({
       id: String(s._id),
       item_name: s.item_name,

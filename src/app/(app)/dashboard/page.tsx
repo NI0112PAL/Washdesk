@@ -8,7 +8,7 @@ import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button, Card, CardHeader, EmptyState, PageHeader, Skeleton, StatCard, StatusBadge } from "@/components/ui";
 import { OrderActions } from "@/components/orders/order-actions";
-import { DeliveryTime, StoreTag } from "@/components/orders/bits";
+import { DeliveryTime, PickDropTag, StoreTag } from "@/components/orders/bits";
 import { formatCurrency, generateOrderDisplay } from "@/lib/utils";
 import type { DashboardStats } from "@/lib/data/types";
 import type { Order } from "@/lib/types/database";
@@ -21,7 +21,7 @@ function MiniOrder({ order, onChanged, showActions }: { order: Order; onChanged:
           <div className="hidden sm:flex w-10 h-10 rounded-xl bg-primary/10 text-primary items-center justify-center shrink-0"><ShoppingBag className="w-5 h-5" /></div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-slate-900 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              {generateOrderDisplay(order.order_number)} <StoreTag storeId={order.shop_id} />
+              {generateOrderDisplay(order.order_number)} <StoreTag storeId={order.shop_id} /> <PickDropTag order={order} />
             </p>
             <p className="text-xs text-slate-500 truncate">{order.customer?.name} · {order.customer?.phone}</p>
             <DeliveryTime order={order} />

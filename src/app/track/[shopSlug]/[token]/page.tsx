@@ -16,6 +16,7 @@ import {
 import type { Order, Shop, OrderItem } from "@/lib/types/database";
 import { TrackingClient, TrackingLanguageBar } from "./tracking-client";
 import { RememberOrder } from "@/components/customer/remember-order";
+import { fill, orderCharges, orderDeliveryOut } from "@/lib/delivery";
 
 interface PageProps {
   params: Promise<{ shopSlug: string; token: string }>;
@@ -47,7 +48,12 @@ export default async function TrackingPage({ params }: PageProps) {
   let shop: Shop | null = null;
   let order: Order | null = null;
 
-  if (!isMongoConfigured()) {
+  // No MongoDB, or no real shop with the "demo" slug: show the built-in sample.
+  const storeDoc = isMongoConfigured()
+    ? await connectDB().then(() => StoreModel.findOne({ slug: shopSlug }).lean())
+    : null;
+
+  if (!storeDoc) {
     if (shopSlug === "demo") {
       shop = DEMO_TRACKING_STORE;
       order =
@@ -55,29 +61,26 @@ export default async function TrackingPage({ params }: PageProps) {
         DEMO_TRACKING_ORDERS[0];
     }
   } else {
-    await connectDB();
-    const storeDoc = await StoreModel.findOne({ slug: shopSlug }).lean();
-    if (storeDoc) {
-      shop = {
-        id: String(storeDoc._id), org_id: String(storeDoc.org_id), code: storeDoc.code,
-        name: storeDoc.name, slug: storeDoc.slug, logo_url: storeDoc.logo_url,
-        phone: storeDoc.phone, address: storeDoc.address, upi_id: storeDoc.upi_id,
-        whatsapp_enabled: storeDoc.whatsapp_enabled, whatsapp_provider: storeDoc.whatsapp_provider,
-        created_at: storeDoc.created_at instanceof Date ? storeDoc.created_at.toISOString() : String(storeDoc.created_at),
+    shop = {
+      id: String(storeDoc._id), org_id: String(storeDoc.org_id), code: storeDoc.code,
+      name: storeDoc.name, slug: storeDoc.slug, logo_url: storeDoc.logo_url,
+      phone: storeDoc.phone, address: storeDoc.address, upi_id: storeDoc.upi_id,
+      whatsapp_enabled: storeDoc.whatsapp_enabled, whatsapp_provider: storeDoc.whatsapp_provider,
+      created_at: storeDoc.created_at instanceof Date ? storeDoc.created_at.toISOString() : String(storeDoc.created_at),
+    };
+    const orderDoc = await OrderModel.findOne({ shop_id: storeDoc._id, public_token: token }).lean();
+    if (orderDoc) {
+      const custDoc = await CustModel.findById(orderDoc.customer_id).lean();
+      order = {
+        id: String(orderDoc._id), shop_id: String(orderDoc.shop_id), order_number: orderDoc.order_number,
+        public_token: orderDoc.public_token, customer_id: String(orderDoc.customer_id),
+        items: orderDoc.items, total_amount: orderDoc.total_amount, advance_paid: orderDoc.advance_paid,
+        balance_amount: orderDoc.balance_amount, payment_status: orderDoc.payment_status,
+        order_status: orderDoc.order_status, delivery_date: orderDoc.delivery_date,
+        ...orderDeliveryOut(orderDoc),
+        created_at: orderDoc.created_at instanceof Date ? orderDoc.created_at.toISOString() : String(orderDoc.created_at),
+        customer: custDoc ? { id: String(custDoc._id), org_id: String(custDoc.org_id), shop_id: String(custDoc.shop_id), phone: custDoc.phone, name: custDoc.name, address: custDoc.address || "" } : undefined,
       };
-      const orderDoc = await OrderModel.findOne({ shop_id: storeDoc._id, public_token: token }).lean();
-      if (orderDoc) {
-        const custDoc = await CustModel.findById(orderDoc.customer_id).lean();
-        order = {
-          id: String(orderDoc._id), shop_id: String(orderDoc.shop_id), order_number: orderDoc.order_number,
-          public_token: orderDoc.public_token, customer_id: String(orderDoc.customer_id),
-          items: orderDoc.items, total_amount: orderDoc.total_amount, advance_paid: orderDoc.advance_paid,
-          balance_amount: orderDoc.balance_amount, payment_status: orderDoc.payment_status,
-          order_status: orderDoc.order_status, delivery_date: orderDoc.delivery_date,
-          created_at: orderDoc.created_at instanceof Date ? orderDoc.created_at.toISOString() : String(orderDoc.created_at),
-          customer: custDoc ? { id: String(custDoc._id), org_id: String(custDoc.org_id), shop_id: String(custDoc.shop_id), phone: custDoc.phone, name: custDoc.name, address: custDoc.address || "" } : undefined,
-        };
-      }
     }
   }
 
@@ -108,6 +111,7 @@ export default async function TrackingPage({ params }: PageProps) {
   }
 
   const items: OrderItem[] = Array.isArray(order.items) ? order.items : [];
+  const charges = orderCharges(order);
   const statuses = ["Received", "Processing", "Ready", "Delivered"];
   const currentIdx = statuses.indexOf(order.order_status);
 
@@ -125,7 +129,7 @@ export default async function TrackingPage({ params }: PageProps) {
       </div>
 
       <div className="max-w-lg mx-auto -mt-4 px-4 pb-8 space-y-4">
-        <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="glass rounded-2xl border overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <div>
               <p className="text-sm text-slate-500">{t("orders.order")}</p>
@@ -140,7 +144,7 @@ export default async function TrackingPage({ params }: PageProps) {
                   : order.order_status === "Processing"
                   ? "bg-amber-100 text-amber-700"
                   : order.order_status === "Delivered"
-                  ? "bg-slate-700 text-white"
+                  ? "bg-zinc-700 text-white"
                   : "bg-slate-100 text-slate-600"
               }`}
             >
@@ -225,6 +229,24 @@ export default async function TrackingPage({ params }: PageProps) {
           </div>
 
           <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 space-y-2">
+            {charges.show && (
+              <>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">{t("dl.clothes")}</span>
+                  <span>{formatCurrency(charges.clothes)}</span>
+                </div>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-slate-500">{t("dl.charge")}{charges.km !== null ? ` · ${fill(t("dl.away"), { km: charges.km })}` : ""}</span>
+                  <span className={charges.delivery === 0 ? "text-emerald-600 font-semibold" : ""}>{charges.delivery === 0 ? t("dl.free") : formatCurrency(charges.delivery)}</span>
+                </div>
+                {charges.express > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">⚡ {t("dl.fast")}</span>
+                    <span>{formatCurrency(charges.express)}</span>
+                  </div>
+                )}
+              </>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">{t("common.total")}</span>
               <span className="font-bold">

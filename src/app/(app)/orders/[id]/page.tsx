@@ -8,7 +8,8 @@ import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button, Card, CardHeader, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
 import { OrderActions } from "@/components/orders/order-actions";
-import { DeliveryTime, StoreTag } from "@/components/orders/bits";
+import { DeliveryTime, PickDropTag, StoreTag } from "@/components/orders/bits";
+import { fill, orderCharges } from "@/lib/delivery";
 import { formatCurrency, formatDate, generateOrderDisplay } from "@/lib/utils";
 import { ORDER_STATUSES } from "@/lib/types/database";
 import type { OrderDetail } from "@/lib/data/types";
@@ -40,6 +41,7 @@ export default function OrderDetailPage() {
 
   const { order, store, payments, events } = detail;
   const idx = ORDER_STATUSES.indexOf(order.order_status);
+  const charges = orderCharges(order);
 
   return (
     <div className="max-w-5xl space-y-5">
@@ -53,6 +55,7 @@ export default function OrderDetailPage() {
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <StatusBadge status={order.order_status} />
             <StatusBadge status={order.payment_status} />
+            <PickDropTag order={order} />
             <DeliveryTime order={order} />
           </div>
         </div>
@@ -119,6 +122,16 @@ export default function OrderDetailPage() {
           <Card className="p-5 space-y-3">
             <h3 className="font-semibold text-slate-900">{t("detail.payment")}</h3>
             <dl className="space-y-1.5 text-sm">
+              {charges.show && (
+                <>
+                  <div className="flex justify-between"><dt className="text-slate-500">{t("dl.clothes")}</dt><dd className="tabular-nums">{formatCurrency(charges.clothes)}</dd></div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">{t("dl.charge")}{charges.km !== null ? ` · ${fill(t("dl.away"), { km: charges.km })}` : ""}</dt>
+                    <dd className={`tabular-nums shrink-0 ${charges.delivery === 0 ? "text-emerald-600" : ""}`}>{charges.delivery === 0 ? t("dl.free") : formatCurrency(charges.delivery)}</dd>
+                  </div>
+                  {charges.express > 0 && <div className="flex justify-between"><dt className="text-slate-500">{t("dl.fast")}</dt><dd className="tabular-nums">{formatCurrency(charges.express)}</dd></div>}
+                </>
+              )}
               <div className="flex justify-between"><dt className="text-slate-500">{t("common.total")}</dt><dd className="font-bold tabular-nums">{formatCurrency(order.total_amount)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-500">{t("common.paid")}</dt><dd className="text-emerald-600 tabular-nums">{formatCurrency(order.advance_paid)}</dd></div>
               <div className="flex justify-between font-bold pt-2 border-t border-slate-100"><dt>{t("orders.balance")}</dt><dd className={`tabular-nums ${order.balance_amount > 0 ? "text-red-600" : "text-emerald-600"}`}>{formatCurrency(order.balance_amount)}</dd></div>

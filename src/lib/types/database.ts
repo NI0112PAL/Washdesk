@@ -1,4 +1,5 @@
 // Domain types. DB table `shops` == "Store" in the UI.
+import type { DeliverySettings, LatLng } from "@/lib/delivery";
 
 export type SubscriptionStatus = "active" | "expired";
 export type UserRole = "super_admin" | "shop_admin" | "staff"; // legacy column; only super_admin matters now
@@ -55,6 +56,11 @@ export type Store = {
   upi_id: string | null;
   whatsapp_enabled: boolean;
   whatsapp_provider: string;
+  /** Shop's map location, used to work out the customer's distance for pick & drop. */
+  lat?: number | null;
+  lng?: number | null;
+  /** Pick & drop charges; missing on older stores (read through deliverySettings()). */
+  delivery?: DeliverySettings;
   created_at: string;
 };
 
@@ -117,6 +123,15 @@ export type Order = {
   delivery_date: string;
   created_at: string;
   customer?: Customer;
+} & OrderDelivery;
+
+/** Home pick & drop on an order. total_amount = items + delivery_fee + express_fee. Missing on older orders. */
+export type OrderDelivery = {
+  pickup?: boolean;
+  express?: boolean;
+  distance_km?: number | null;
+  delivery_fee?: number;
+  express_fee?: number;
 };
 
 export type Payment = {
@@ -166,15 +181,26 @@ export type OrderRequest = {
   pickup: boolean;
   note: string;
   items: RequestItem[];
+  /** Clothes only; delivery_fee and express_fee come on top. */
   est_total: number;
   status: RequestStatus;
   order_id?: string | null;
   created_at: string;
+  express?: boolean;
+  /** Customer's GPS location, when they shared it. */
+  location?: LatLng | null;
+  distance_km?: number | null;
+  /** null = distance unknown or too far: the shop confirms the charge. */
+  delivery_fee?: number | null;
+  express_fee?: number;
 };
 
 /** What the public customer order page may know about a store (see get_public_store). */
 export type PublicStorePayload = {
-  shop: Pick<Store, "name" | "slug" | "logo_url" | "address" | "phone">;
+  shop: Pick<Store, "name" | "slug" | "logo_url" | "address" | "phone"> & {
+    location: LatLng | null;
+    delivery: DeliverySettings;
+  };
   services: Pick<ServiceItem, "id" | "item_name" | "service_type" | "price" | "icon_name">[];
 };
 

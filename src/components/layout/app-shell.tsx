@@ -9,6 +9,7 @@ import {
   Building2,
   Check,
   ChevronsUpDown,
+  CreditCard,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -55,7 +56,11 @@ const NAV: NavItem[] = [
   { href: "/stores", labelKey: "nav.stores", icon: Building2, perm: "stores.manage" },
   { href: "/team", labelKey: "nav.team", icon: UserCircle2, perm: "team.manage" },
   { href: "/settings", labelKey: "nav.settings", icon: Settings, perm: "store.settings" },
-  { href: "/super-admin", labelKey: "nav.superAdmin", icon: ShieldCheck, superAdminOnly: true },
+  // Super Admin (platform owner) modules
+  { href: "/super-admin", labelKey: "nav.dashboard", icon: LayoutDashboard, superAdminOnly: true },
+  { href: "/super-admin/businesses", labelKey: "admin.businessesLbl", icon: ShieldCheck, superAdminOnly: true },
+  { href: "/super-admin/stores", labelKey: "nav.shops", icon: StoreIcon, superAdminOnly: true },
+  { href: "/super-admin/plans", labelKey: "admin.tabPlans", icon: CreditCard, superAdminOnly: true },
 ];
 
 /** Short two-tone beep. Browsers may block audio until the user has clicked once; that is fine. */
@@ -343,11 +348,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return true;
   });
   const isActive = (href: string) =>
-    href === "/orders"
+    href === "/super-admin"
+      ? pathname === href
+      : href === "/orders"
       ? pathname === "/orders" || (pathname.startsWith("/orders/") && !pathname.startsWith("/orders/new"))
       : pathname === href || pathname.startsWith(href + "/");
 
-  const mobileTabs = items.filter((n) => ["/dashboard", "/orders", "/orders/new", "/requests", "/super-admin"].includes(n.href)).slice(0, 4);
+  const mobileTabs = items.filter((n) => ["/dashboard", "/orders", "/orders/new", "/requests", "/super-admin", "/super-admin/businesses", "/super-admin/stores", "/super-admin/plans"].includes(n.href)).slice(0, 4);
 
   const NavLink = ({ item, mobile }: { item: NavItem; mobile?: boolean }) => {
     const Icon = item.icon;
@@ -394,20 +401,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-backdrop">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 bg-navy z-30">{sidebar}</aside>
+      <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 glass-dark z-30">{sidebar}</aside>
 
       {/* Mobile drawer */}
       {drawer && (
         <>
-          <div className="lg:hidden fixed inset-0 z-40 bg-slate-900/50 animate-fade-in" onClick={() => setDrawer(false)} />
-          <aside className="lg:hidden fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-navy z-50 animate-fade-in">{sidebar}</aside>
+          <div className="lg:hidden fixed inset-0 z-40 bg-black/60 animate-fade-in" onClick={() => setDrawer(false)} />
+          <aside className="lg:hidden fixed inset-y-0 left-0 w-72 max-w-[85vw] glass-dark z-50 animate-fade-in">{sidebar}</aside>
         </>
       )}
 
       <div className="lg:ml-64 min-h-screen flex flex-col">
         <DemoBanner />
         {!online && (
-          <div className="bg-slate-800 text-white px-4 py-2 text-sm flex items-center gap-2 no-print" role="status">
+          <div className="bg-zinc-800 text-white px-4 py-2 text-sm flex items-center gap-2 no-print" role="status">
             <WifiOff className="w-4 h-4 shrink-0" />
             <span>{t("pwa.offline")}</span>
           </div>
@@ -418,7 +425,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>{t("shell.locked")}</span>
           </div>
         )}
-        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center gap-3 no-print">
+        <header className="sticky top-0 z-20 glass-bar border-b h-16 px-3 sm:px-6 flex items-center gap-3 no-print">
           <button onClick={() => setDrawer(true)} className="lg:hidden p-2 -ml-1 rounded-lg hover:bg-slate-100 cursor-pointer" aria-label="Open menu">
             <Menu className="w-5 h-5 text-slate-700" />
           </button>
@@ -454,7 +461,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile bottom tabs */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 pb-safe no-print" aria-label="Quick">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-bar border-t pb-safe no-print" aria-label="Quick">
         <div className="grid grid-flow-col auto-cols-fr items-end px-1">
           {mobileTabs.map((n) => {
             const Icon = n.icon;

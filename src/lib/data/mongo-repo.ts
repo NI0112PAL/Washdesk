@@ -1,4 +1,5 @@
 import type { Membership, Organization, Role, Store, User } from "@/lib/types/database";
+import { deliverySettings } from "@/lib/delivery";
 import type { DashboardStats, OrderDetail, OrderPage, OrderQuery, OrgSummary, ReportData, Repo, SessionData } from "./types";
 
 export const mongoRepo: Repo = {
@@ -52,6 +53,9 @@ export const mongoRepo: Repo = {
       upi_id: s.upi_id ?? null,
       whatsapp_enabled: s.whatsapp_enabled ?? false,
       whatsapp_provider: s.whatsapp_provider ?? "AiSensy",
+      lat: typeof s.lat === "number" ? s.lat : null,
+      lng: typeof s.lng === "number" ? s.lng : null,
+      delivery: deliverySettings(s.delivery),
       created_at: s.created_at,
     }));
 
@@ -345,5 +349,19 @@ export const mongoRepo: Repo = {
       const j = await res.json().catch(() => ({}));
       throw new Error(j.error || "Failed to update organization");
     }
+  },
+
+  async adminListStores() {
+    const res = await fetch("/api/data/admin/stores");
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Failed to load shops");
+    return j.stores ?? [];
+  },
+
+  async adminOverview() {
+    const res = await fetch("/api/data/admin/overview");
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Failed to load dashboard");
+    return j.overview;
   },
 };

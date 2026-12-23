@@ -11,6 +11,7 @@ import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { Order, Store, OrderItem } from "@/lib/types/database";
+import { orderCharges } from "@/lib/delivery";
 
 export default function PrintPage() {
   const params = useParams();
@@ -56,6 +57,7 @@ export default function PrintPage() {
 
   const trackUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/track/${shop.slug}/${order.public_token ?? order.order_number}`;
   const items: OrderItem[] = Array.isArray(order.items) ? order.items : [];
+  const charges = orderCharges(order);
 
   return (
     <div className="min-h-screen bg-white">
@@ -94,6 +96,11 @@ export default function PrintPage() {
         <div className="max-w-[80mm] mx-auto p-4 text-xs font-mono">
           <div className="text-center border-b border-dashed border-slate-300 pb-3 mb-3">
             <h1 className="text-base font-bold">{shop.name}</h1>
+            {charges.show && (
+              <p className="mt-1 inline-block border border-slate-900 px-2 text-[11px] font-bold">
+                {charges.fast ? `⚡ ${t("dl.fast")}` : t("dl.title")}
+              </p>
+            )}
             <p className="text-[10px] text-slate-500">{shop.address}</p>
             <p className="text-[10px] text-slate-500">{t("print.ph")} {shop.phone}</p>
           </div>
@@ -143,6 +150,24 @@ export default function PrintPage() {
           </div>
 
           <div className="space-y-1 mb-3">
+            {charges.show && (
+              <>
+                <div className="flex justify-between">
+                  <span>{t("dl.clothes")}</span>
+                  <span>{formatCurrency(charges.clothes)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>{t("dl.charge")}{charges.km !== null ? ` (${charges.km} km)` : ""}</span>
+                  <span>{charges.delivery === 0 ? t("dl.free") : formatCurrency(charges.delivery)}</span>
+                </div>
+                {charges.express > 0 && (
+                  <div className="flex justify-between">
+                    <span>{t("dl.fast")}</span>
+                    <span>{formatCurrency(charges.express)}</span>
+                  </div>
+                )}
+              </>
+            )}
             <div className="flex justify-between font-bold">
               <span>{t("common.total")}</span>
               <span>{formatCurrency(order.total_amount)}</span>
@@ -180,6 +205,7 @@ export default function PrintPage() {
                 <div className="flex justify-between items-start mb-2">
                   <span className="font-bold text-sm">
                     {generateOrderDisplay(order.order_number)}
+                    {charges.fast && <span className="ml-1.5 border border-slate-900 px-1 text-[10px]">⚡ {t("dl.fastTag")}</span>}
                   </span>
                   <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded">
                     {qIdx + 1}/{item.qty}

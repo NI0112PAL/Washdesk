@@ -14,7 +14,7 @@ export interface SavedLine {
   qty: number;
   price: number;
 }
-export type SavedRequest = { kind: "request"; id: string; slug: string; at: string; lines: SavedLine[]; total: number; pickup: boolean };
+export type SavedRequest = { kind: "request"; id: string; slug: string; at: string; lines: SavedLine[]; total: number; pickup: boolean; express?: boolean };
 export type SavedTracking = { kind: "track"; slug: string; token: string; shop: string; orderNumber: number; status: string; at: string };
 export type SavedOrder = SavedRequest | SavedTracking;
 

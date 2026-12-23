@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Order, Customer, Store, Payment, OrderEvent } from "@/lib/mongodb/models";
 import type { OrderStatus } from "@/lib/types/database";
 import { assertStore, assertStores, errorResponse, escapeRegex, isId, requireUser } from "@/lib/access";
+import { deliverySettings, orderDeliveryOut } from "@/lib/delivery";
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,6 +38,7 @@ async function detail(request: NextRequest) {
     payment_status: order.payment_status,
     order_status: order.order_status,
     delivery_date: order.delivery_date,
+    ...orderDeliveryOut(order),
     created_at: order.created_at instanceof Date ? order.created_at.toISOString() : order.created_at,
     customer: c && c._id ? { id: String(c._id), org_id: String(c.org_id), shop_id: String(c.shop_id), phone: c.phone, name: c.name, address: c.address || "" } : undefined,
   };
@@ -47,6 +49,7 @@ async function detail(request: NextRequest) {
         id: String(store._id), org_id: String(store.org_id), code: store.code, name: store.name, slug: store.slug,
         logo_url: store.logo_url, phone: store.phone, address: store.address, upi_id: store.upi_id,
         whatsapp_enabled: store.whatsapp_enabled, whatsapp_provider: store.whatsapp_provider,
+        lat: store.lat ?? null, lng: store.lng ?? null, delivery: deliverySettings(store.delivery),
         created_at: store.created_at instanceof Date ? store.created_at.toISOString() : store.created_at,
       } : null,
       payments: payments.map((p) => ({
@@ -132,6 +135,7 @@ async function list(request: NextRequest) {
       payment_status: o.payment_status,
       order_status: o.order_status,
       delivery_date: o.delivery_date,
+      ...orderDeliveryOut(o),
       created_at: o.created_at instanceof Date ? o.created_at.toISOString() : o.created_at,
       customer: c && c._id ? { id: String(c._id), org_id: String(c.org_id), shop_id: String(c.shop_id), phone: c.phone, name: c.name, address: c.address || "" } : undefined,
     };
