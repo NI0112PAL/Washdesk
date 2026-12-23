@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Crown, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User as UserIcon, Wrench, Wallet } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User as UserIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -13,12 +13,10 @@ import { Button, Input, Logo } from "@/components/ui";
 import type { DemoPersona } from "@/lib/data/demo-repo";
 import type { TranslationKey } from "@/lib/i18n/translations";
 
-const PERSONAS: { id: DemoPersona; icon: typeof Crown; title: TranslationKey; desc: TranslationKey }[] = [
-  { id: "owner", icon: Crown, title: "role.owner", desc: "login.demoOwnerDesc" },
-  { id: "manager", icon: Store, title: "role.manager", desc: "login.demoManagerDesc" },
-  { id: "cashier", icon: Wallet, title: "role.cashier", desc: "login.demoCashierDesc" },
-  { id: "operator", icon: Wrench, title: "role.operator", desc: "login.demoOperatorDesc" },
+// Manager, cashier and operator are staff added by the Store Admin, not separate logins here.
+const PERSONAS: { id: DemoPersona; icon: typeof Store; title: TranslationKey; desc: TranslationKey }[] = [
   { id: "super_admin", icon: ShieldCheck, title: "nav.superAdmin", desc: "login.demoAdminDesc" },
+  { id: "owner", icon: Store, title: "role.owner", desc: "login.demoOwnerDesc" },
 ];
 
 export default function LoginPage() {

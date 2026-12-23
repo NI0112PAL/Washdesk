@@ -25,7 +25,7 @@ export const EXTRA = {
   ],
 
   // roles
-  "role.owner": ["Owner", "मालिक", "માલિક"],
+  "role.owner": ["Store Admin", "स्टोर एडमिन", "સ્ટોર એડમિન"],
   "role.manager": ["Manager", "मैनेजर", "મેનેજર"],
   "role.cashier": ["Cashier", "कैशियर", "કેશિયર"],
   "role.operator": ["Operator", "ऑपरेटर", "ઓપરેટર"],
@@ -45,7 +45,7 @@ export const EXTRA = {
   "home.f4Title": ["Multi-store", "मल्टी-स्टोर", "મલ્ટી-સ્ટોર"],
   "home.f4Desc": ["Run many branches from one login. Switch stores or see all of them together.", "एक लॉगिन से कई शाखाएँ चलाएँ। स्टोर बदलें या सब एक साथ देखें।", "એક લૉગિનથી ઘણી શાખાઓ ચલાવો. સ્ટોર બદલો અથવા બધા સાથે જુઓ."],
   "home.f5Title": ["Team roles", "टीम भूमिकाएँ", "ટીમ ભૂમિકાઓ"],
-  "home.f5Desc": ["Owner, manager, cashier and operator — everyone sees only what they need.", "मालिक, मैनेजर, कैशियर और ऑपरेटर — हर कोई सिर्फ अपना काम देखता है।", "માલિક, મેનેજર, કેશિયર અને ઓપરેટર — દરેક ફક્ત જરૂરી જ જુએ."],
+  "home.f5Desc": ["Store Admin adds managers, cashiers and operators — everyone sees only what they need.", "स्टोर एडमिन मैनेजर, कैशियर और ऑपरेटर जोड़ता है — हर कोई सिर्फ अपना काम देखता है।", "સ્ટોર એડમિન મેનેજર, કેશિયર અને ઓપરેટર ઉમેરે છે — દરેક ફક્ત જરૂરી જ જુએ."],
   "home.f6Title": ["WhatsApp updates", "WhatsApp अपडेट", "WhatsApp અપડેટ"],
   "home.f6Desc": ["Send bill and \"ready\" messages with a tracking link in one tap.", "एक टैप में बिल और \"तैयार\" संदेश ट्रैकिंग लिंक के साथ भेजें।", "એક ટેપમાં બિલ અને \"તૈયાર\" સંદેશ ટ્રેકિંગ લિંક સાથે મોકલો."],
   "home.f7Title": ["Reports", "रिपोर्ट", "રિપોર્ટ"],
@@ -63,8 +63,8 @@ export const EXTRA = {
   "login.notConfigured": ["Supabase keys are not set. Use a demo role below to explore.", "Supabase कीज़ सेट नहीं हैं। नीचे डेमो रोल चुनकर देखें।", "Supabase કીઝ સેટ નથી. નીચે ડેમો રોલ પસંદ કરો."],
   "login.checkEmail": ["Account created. Check your email to confirm, then sign in.", "अकाउंट बन गया। ईमेल में पुष्टि करें, फिर साइन इन करें।", "એકાઉન્ટ બન્યું. ઇમેઇલમાં પુષ્ટિ કરો, પછી સાઇન ઇન કરો."],
   "login.tryDemo": ["Try the demo", "डेमो आज़माएँ", "ડેમો અજમાવો"],
-  "login.demoIntro": ["No signup needed. Pick a role to see what each person gets.", "साइनअप की ज़रूरत नहीं। हर भूमिका का अनुभव देखने के लिए चुनें।", "સાઇનઅપની જરૂર નથી. દરેક ભૂમિકાનો અનુભવ જોવા પસંદ કરો."],
-  "login.demoOwnerDesc": ["2 stores, team, reports", "2 स्टोर, टीम, रिपोर्ट", "2 સ્ટોર, ટીમ, રિપોર્ટ"],
+  "login.demoIntro": ["No signup needed. Manager, cashier and operator are staff roles managed by the Store Admin.", "साइनअप की ज़रूरत नहीं। मैनेजर, कैशियर और ऑपरेटर स्टाफ़ रोल हैं जिन्हें स्टोर एडमिन सँभालता है।", "સાઇનઅપની જરૂર નથી. મેનેજર, કેશિયર અને ઓપરેટર સ્ટાફ રોલ છે જે સ્ટોર એડમિન સંભાળે છે."],
+  "login.demoOwnerDesc": ["Stores, staff roles, orders & reports", "स्टोर, स्टाफ़ रोल, ऑर्डर और रिपोर्ट", "સ્ટોર, સ્ટાફ રોલ, ઓર્ડર અને રિપોર્ટ"],
   "login.demoManagerDesc": ["One store: rates & reports", "एक स्टोर: रेट और रिपोर्ट", "એક સ્ટોર: રેટ અને રિપોર્ટ"],
   "login.demoCashierDesc": ["Billing counter", "बिलिंग काउंटर", "બિલિંગ કાઉન્ટર"],
   "login.demoOperatorDesc": ["Wash floor staff", "वॉश फ्लोर स्टाफ", "વૉશ ફ્લોર સ્ટાફ"],
