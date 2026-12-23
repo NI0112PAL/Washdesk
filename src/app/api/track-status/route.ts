@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { DEMO_TRACKING_ORDERS, isSupabaseConfigured } from "@/lib/demo-data";
+import { DEMO_TRACKING_ORDERS, isMongoConfigured } from "@/lib/demo-data";
+import { connectDB } from "@/lib/mongodb/connection";
+import { Store, Order } from "@/lib/mongodb/models";
 import type { TrackingPayload } from "@/lib/types/database";
 
-/**
- * Live status of one order for the customer app's "Your orders" list.
- * Same data and same secret (the tracking token) as the public /track page, in a small JSON shape.
- */
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("slug") ?? "";
   const token = request.nextUrl.searchParams.get("token") ?? "";
@@ -15,16 +12,32 @@ export async function GET(request: NextRequest) {
   }
 
   let order: TrackingPayload["order"] = null;
-  if (!isSupabaseConfigured()) {
+  if (!isMongoConfigured()) {
     if (slug === "demo") {
-      // Mirrors the /track page: unknown demo tokens fall back to the first sample order.
       const o = DEMO_TRACKING_ORDERS.find((x) => String(x.order_number) === token) ?? DEMO_TRACKING_ORDERS[0];
       order = { ...o, customer_name: o.customer?.name ?? "" };
     }
   } else {
-    const supabase = await createServerSupabaseClient();
-    const { data } = await supabase.rpc("get_tracking_order", { p_slug: slug, p_token: token });
-    order = (data as TrackingPayload | null)?.order ?? null;
+    await connectDB();
+    const store = await Store.findOne({ slug }).lean();
+    if (store) {
+      const o = await Order.findOne({ shop_id: store._id, public_token: token }).populate("customer_id").lean();
+      if (o) {
+        const c = o.customer_id as Record<string, unknown> | null;
+        order = {
+          order_number: o.order_number,
+          items: o.items,
+          total_amount: o.total_amount,
+          advance_paid: o.advance_paid,
+          balance_amount: o.balance_amount,
+          payment_status: o.payment_status,
+          order_status: o.order_status,
+          delivery_date: o.delivery_date,
+          created_at: o.created_at instanceof Date ? o.created_at.toISOString() : String(o.created_at),
+          customer_name: c && c.name ? String(c.name) : "",
+        };
+      }
+    }
   }
   if (!order) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

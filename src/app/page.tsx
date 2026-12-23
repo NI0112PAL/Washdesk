@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BarChart3, Building2, MessageCircle, Printer, QrCode, ShieldCheck, Users, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, MessageCircle, Printer, QrCode, ShieldCheck, Smartphone, Store, Users, Zap } from "lucide-react";
 import { Button, Logo } from "@/components/ui";
 import { useLanguage } from "@/components/providers/language-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
@@ -50,6 +50,34 @@ export default function HomePage() {
             <Link href="/login"><Button variant="gold" size="lg" className="px-8">{t("home.startTrial")} <ArrowRight className="w-5 h-5" /></Button></Link>
             <Link href="/order/demo"><Button variant="outline" size="lg" className="px-8 bg-transparent border-white/25 text-white hover:bg-white/10">{t("home.viewDemo")}</Button></Link>
             <InstallAppButton variant="outline" size="lg" className="px-8 bg-transparent border-white/25 text-white hover:bg-white/10" />
+          </div>
+        </section>
+
+        {/* Two public modules. Super Admin (/admin) is intentionally not linked here. */}
+        <section className="pb-16">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center mb-8">{t("home.modulesTitle")}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
+            <div className="flex flex-col bg-white/5 rounded-2xl p-6 sm:p-8 border border-white/10">
+              <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center mb-4">
+                <Store className="w-6 h-6 text-primary-light" />
+              </div>
+              <h3 className="text-xl font-bold mb-2">{t("home.storeTitle")}</h3>
+              <p className="text-white/60 leading-relaxed mb-6 flex-1">{t("home.storeDesc")}</p>
+              <Link href="/login" className="self-start"><Button variant="gold" size="md">{t("home.storeCta")} <ArrowRight className="w-4 h-4" /></Button></Link>
+            </div>
+            <div className="flex flex-col bg-white/5 rounded-2xl p-6 sm:p-8 border border-white/10">
+              <div className="flex gap-2 mb-4">
+                <div className="w-12 h-12 bg-emerald-500/15 rounded-xl flex items-center justify-center">
+                  <Smartphone className="w-6 h-6 text-emerald-400" />
+                </div>
+                <div className="w-12 h-12 bg-emerald-500/15 rounded-xl flex items-center justify-center">
+                  <MessageCircle className="w-6 h-6 text-emerald-400" />
+                </div>
+              </div>
+              <h3 className="text-xl font-bold mb-2">{t("home.customerTitle")}</h3>
+              <p className="text-white/60 leading-relaxed mb-6 flex-1">{t("home.customerDesc")}</p>
+              <Link href="/order/demo" className="self-start"><Button variant="outline" size="md" className="bg-transparent border-white/25 text-white hover:bg-white/10">{t("home.customerCta")} <ArrowRight className="w-4 h-4" /></Button></Link>
+            </div>
           </div>
         </section>
 

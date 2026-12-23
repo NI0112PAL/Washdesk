@@ -2,7 +2,7 @@ import { DEMO_PUBLIC_SERVICES } from "@/lib/demo-data";
 import type { OrderRequest, RequestStatus } from "@/lib/types/database";
 
 /**
- * Demo mode only (no Supabase keys). The demo database lives in the owner's browser (localStorage),
+ * Demo mode only (no MongoDB configured). The demo database lives in the owner's browser (localStorage),
  * but a customer opens the order page on a *different* phone, so requests need a tiny server-side
  * inbox. Kept in memory: it resets when the server restarts. Real mode uses the order_requests table.
  */

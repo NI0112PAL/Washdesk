@@ -674,7 +674,7 @@ export const demoRepo: Repo = {
     return db.orgs.map((o) => ({ ...o, store_count: db.stores.filter((s) => s.org_id === o.id).length }));
   },
 
-  async adminCreateOrg({ name, ownerEmail, storeName, phone, address, validTill }) {
+  async adminCreateOrg({ name, ownerLoginId, storeName, phone, address, validTill }) {
     const db = load();
     if (currentUser(db).role !== "super_admin") throw new Error("Platform admin only.");
     if (!name.trim()) throw new Error("Business name is required.");
@@ -682,8 +682,10 @@ export const demoRepo: Repo = {
     db.orgs.push({ id: orgId, name: name.trim(), owner_id: null, plan: "standard", subscription_status: "active", valid_till: validTill, created_at: new Date().toISOString() });
     const sid = uid("store");
     db.stores.push({ id: sid, org_id: orgId, code: "S1", name: storeName.trim() || name.trim(), slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${sid.slice(-4)}`, logo_url: null, phone, address, upi_id: null, whatsapp_enabled: false, whatsapp_provider: "AiSensy", created_at: new Date().toISOString() });
-    db.invites.push({ id: uid("inv"), org_id: orgId, shop_id: null, email: ownerEmail.trim().toLowerCase(), role: "owner" });
+    // Demo has no real accounts, so the owner is kept as a pending invite under whatever login ID was typed.
+    db.invites.push({ id: uid("inv"), org_id: orgId, shop_id: null, email: ownerLoginId.trim().toLowerCase(), role: "owner" });
     save(db);
+    return "created";
   },
 
   async adminUpdateOrg(id, patch) {

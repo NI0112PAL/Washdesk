@@ -1,8 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/demo-data";
+import { isMongoConfigured } from "@/lib/demo-data";
 import { getRepo, type Repo } from "@/lib/data";
 import type { SessionData } from "@/lib/data/types";
 import { getDemoPersona, setDemoPersona, resetDemoData, type DemoPersona } from "@/lib/data/demo-repo";
@@ -20,21 +19,16 @@ interface AppContextType {
   isSuperAdmin: boolean;
   demoMode: boolean;
   repo: Repo;
-  /** needs onboarding (signed in but not part of any business yet) */
   needsOnboarding: boolean;
-  /** subscription expired: reads work, writes are rejected */
   locked: boolean;
 
-  activeStoreId: string; // store id or "all"
+  activeStoreId: string;
   setActiveStoreId: (id: string) => void;
-  /** the single store in focus (null when "All stores" is selected) */
   currentStore: Store | null;
-  /** store ids the current scope covers */
   scopeStoreIds: string[];
 
   roleFor: (storeId: string) => Role | null;
   can: (perm: Permission, storeId?: string) => boolean;
-  /** highest role anywhere in the org */
   topRole: Role | null;
 
   enterDemo: (persona: DemoPersona) => Promise<void>;
@@ -86,21 +80,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const persona = getDemoPersona();
     if (persona) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDemoMode(true);
       void load(true);
       return;
     }
-    if (!isSupabaseConfigured()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!isMongoConfigured()) {
       setLoading(false);
       return;
     }
     void load(false);
-    const { data } = createClient().auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void load(false);
-    });
-    return () => data.subscription.unsubscribe();
   }, [load]);
 
   const setActiveStoreId = useCallback((id: string) => {
@@ -162,7 +150,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSession(null);
       return;
     }
-    await createClient().auth.signOut();
+    await fetch("/api/auth/signout", { method: "POST" });
     setSession(null);
   }, [demoMode]);
 

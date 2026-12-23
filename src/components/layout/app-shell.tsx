@@ -154,7 +154,8 @@ function useOnline(): boolean {
   );
 }
 
-const PERSONAS: DemoPersona[] = ["owner", "manager", "cashier", "operator", "super_admin"];
+// Store Admin staff roles only; Super Admin is a separate module (/admin).
+const PERSONAS: DemoPersona[] = ["owner", "manager", "cashier", "operator"];
 
 function useClickOutside(ref: React.RefObject<HTMLElement | null>, onOut: () => void, active: boolean) {
   useEffect(() => {
@@ -251,7 +252,7 @@ function UserMenu() {
           <button
             onClick={async () => {
               await signOut();
-              window.location.href = "/login";
+              window.location.href = isSuperAdmin ? "/admin" : "/login";
             }}
             className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
@@ -273,22 +274,26 @@ function DemoBanner() {
   return (
     <div className="bg-amber-50 border-b border-amber-200 px-3 py-1.5 flex items-center gap-2 flex-wrap text-xs text-amber-900 no-print">
       <span className="font-semibold">{t("shell.demoMode")}</span>
+      {current === "super_admin" ? (
+        <span>· {t("nav.superAdmin")}</span>
+      ) : (<>
       <span className="hidden sm:inline">· {t("shell.viewingAs")}</span>
       <select
         value={current}
         onChange={async (e) => {
           await enterDemo(e.target.value as DemoPersona);
-          router.push(e.target.value === "super_admin" ? "/super-admin" : "/dashboard");
+          router.push("/dashboard");
         }}
         className="bg-white border border-amber-300 rounded-md px-1.5 py-0.5 font-medium cursor-pointer"
         aria-label={t("shell.viewingAs")}
       >
         {PERSONAS.map((p) => (
           <option key={p} value={p}>
-            {p === "super_admin" ? t("nav.superAdmin") : t(`role.${p}` as TranslationKey)}
+            {t(`role.${p}` as TranslationKey)}
           </option>
         ))}
       </select>
+      </>)}
       <button onClick={() => resetDemo()} className="ml-auto inline-flex items-center gap-1 font-medium hover:underline cursor-pointer">
         <RotateCcw className="w-3 h-3" /> {t("shell.resetDemo")}
       </button>
@@ -313,7 +318,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (loading) return;
-    if (!user) router.replace("/login");
+    if (!user) router.replace(pathname.startsWith("/super-admin") ? "/admin" : "/login");
     else if (needsOnboarding) router.replace("/onboarding");
     else if (isSuperAdmin && !pathname.startsWith("/super-admin")) router.replace("/super-admin");
     else if (!isSuperAdmin && pathname.startsWith("/super-admin")) router.replace("/dashboard");

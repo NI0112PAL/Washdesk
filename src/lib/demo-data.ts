@@ -1,14 +1,10 @@
 import type { Order, PublicStorePayload, ServiceType, Store } from "@/lib/types/database";
 
-export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return Boolean(
-    url && key && !url.includes("your-project.supabase.co") && !key.includes("your-anon-key")
-  );
+export function isMongoConfigured(): boolean {
+  return Boolean(process.env.MONGODB_URI || process.env.NEXT_PUBLIC_MONGODB_CONFIGURED);
 }
 
-/** Static sample used only by the public /track/demo/* page when Supabase is not configured. */
+/** Static sample used only by the public /track/demo/* page when MongoDB is not configured. */
 export const DEMO_TRACKING_STORE: Store = {
   id: "demo-store-1",
   org_id: "demo-org-1",

@@ -16,7 +16,7 @@ const base = {
     "nav.newOrder": "New Order",
     "nav.settings": "Settings",
     "nav.signOut": "Sign Out",
-    "nav.superAdmin": "Platform Admin",
+    "nav.superAdmin": "Super Admin",
     "common.loading": "Loading WashDesk...",
     "common.cancel": "Cancel",
     "common.save": "Save",
@@ -79,7 +79,7 @@ const base = {
       "Customers track their garments in real-time via unique QR codes — no app download needed.",
     "home.f3Title": "Multi-Tenant Secure",
     "home.f3Desc":
-      "Complete data isolation per shop with Supabase RLS. Each tenant sees only their data.",
+      "Complete data isolation per shop. Each tenant sees only their data.",
     "home.footer": "WashDesk. Built for laundry businesses across India.",
 
     // Login Page
@@ -92,7 +92,7 @@ const base = {
     "login.signUpSub": "Set up your WashDesk account",
     "login.demoReady": "Demo Preview Ready:",
     "login.demoReadyDesc":
-      "Supabase keys are not set in .env.local. Click Preview in Demo Mode below to explore all screens immediately.",
+      "Database is not configured in .env.local. Click Preview in Demo Mode below to explore all screens immediately.",
     "login.emailPlaceholder": "Email address",
     "login.passwordPlaceholder": "Password",
     "login.signInBtn": "Sign In",
@@ -200,7 +200,7 @@ const base = {
     "settings.addServiceBtn": "Add Service",
 
     // Super Admin
-    "admin.title": "Platform Admin",
+    "admin.title": "Super Admin",
     "admin.subtitle": "Manage tenant workspaces and subscriptions",
     "admin.newShop": "New Shop",
     "admin.totalShops": "Total Shops",
@@ -237,7 +237,7 @@ const base = {
     "nav.newOrder": "नया ऑर्डर",
     "nav.settings": "सेटिंग्स",
     "nav.signOut": "साइन आउट",
-    "nav.superAdmin": "प्लेटफ़ॉर्म एडमिन",
+    "nav.superAdmin": "सुपर एडमिन",
     "common.loading": "WashDesk लोड हो रहा है...",
     "common.cancel": "रद्द करें",
     "common.save": "सहेजें",
@@ -300,7 +300,7 @@ const base = {
       "ग्राहक बिना किसी ऐप के यूनिक QR कोड से अपने कपड़ों की लाइव स्थिति ट्रैक कर सकते हैं।",
     "home.f3Title": "मल्टी-टेनेंट सुरक्षित",
     "home.f3Desc":
-      "Supabase RLS के साथ हर दुकान का डेटा पूरी तरह अलग और सुरक्षित रहता है।",
+      "हर दुकान का डेटा पूरी तरह अलग और सुरक्षित रहता है।",
     "home.footer": "WashDesk. पूरे भारत के लॉन्ड्री व्यवसायों के लिए निर्मित।",
 
     // Login Page
@@ -313,7 +313,7 @@ const base = {
     "login.signUpSub": "अपना WashDesk खाता सेट अप करें",
     "login.demoReady": "डेमो पूर्वावलोकन तैयार:",
     "login.demoReadyDesc":
-      ".env.local में Supabase कुंजियाँ सेट नहीं हैं। सभी स्क्रीन तुरंत देखने के लिए नीचे 'डेमो मोड में देखें' पर क्लिक करें।",
+      ".env.local में डेटाबेस कॉन्फ़िगर नहीं है। सभी स्क्रीन तुरंत देखने के लिए नीचे 'डेमो मोड में देखें' पर क्लिक करें।",
     "login.emailPlaceholder": "ईमेल पता",
     "login.passwordPlaceholder": "पासवर्ड",
     "login.signInBtn": "साइन इन करें",
@@ -421,7 +421,7 @@ const base = {
     "settings.addServiceBtn": "सेवा जोड़ें",
 
     // Super Admin
-    "admin.title": "प्लेटफ़ॉर्म एडमिन",
+    "admin.title": "सुपर एडमिन",
     "admin.subtitle": "टेनेंट कार्यक्षेत्र और सदस्यता प्रबंधित करें",
     "admin.newShop": "नई दुकान",
     "admin.totalShops": "कुल दुकानें",
@@ -458,7 +458,7 @@ const base = {
     "nav.newOrder": "નવો ઓર્ડર",
     "nav.settings": "સેટિંગ્સ",
     "nav.signOut": "સાઇન આઉટ",
-    "nav.superAdmin": "પ્લેટફોર્મ એડમિન",
+    "nav.superAdmin": "સુપર એડમિન",
     "common.loading": "WashDesk લોડ થઈ રહ્યું છે...",
     "common.cancel": "રદ કરો",
     "common.save": "સાચવો",
@@ -521,7 +521,7 @@ const base = {
       "ગ્રાહકો કોઈપણ એપ ડાઉનલોડ કર્યા વિના યુનિક QR કોડ દ્વારા તેમના કપડાંની લાઇવ સ્થિતિ જોઈ શકે છે.",
     "home.f3Title": "મલ્ટી-ટેનન્ટ સુરક્ષિત",
     "home.f3Desc":
-      "Supabase RLS સાથે દરેક દુકાનનો ડેટા સંપૂર્ણપણે અલગ અને સુરક્ષિત રહે છે.",
+      "દરેક દુકાનનો ડેટા સંપૂર્ણપણે અલગ અને સુરક્ષિત રહે છે.",
     "home.footer": "WashDesk. સમગ્ર ભારતના લોન્ડ્રી વ્યવસાયો માટે નિર્મિત.",
 
     // Login Page
@@ -534,7 +534,7 @@ const base = {
     "login.signUpSub": "તમારું WashDesk ખાતું સેટ અપ કરો",
     "login.demoReady": "ડેમો પ્રીવ્યુ તૈયાર:",
     "login.demoReadyDesc":
-      ".env.local માં Supabase કી સેટ નથી. બધી સ્ક્રીન તરત જ જોવા માટે નીચે 'ડેમો મોડમાં જુઓ' પર ક્લિક કરો.",
+      ".env.local માં ડેટાબેઝ કોન્ફિગર નથી. બધી સ્ક્રીન તરત જ જોવા માટે નીચે 'ડેમો મોડમાં જુઓ' પર ક્લિક કરો.",
     "login.emailPlaceholder": "ઇમેઇલ સરનામું",
     "login.passwordPlaceholder": "પાસવર્ડ",
     "login.signInBtn": "સાઇન ઇન કરો",
@@ -642,7 +642,7 @@ const base = {
     "settings.addServiceBtn": "સેવા ઉમેરો",
 
     // Super Admin
-    "admin.title": "પ્લેટફોર્મ એડમિન",
+    "admin.title": "સુપર એડમિન",
     "admin.subtitle": "ટેનન્ટ વર્કસ્પેસ અને સબ્સ્ક્રિપ્શન મેનેજ કરો",
     "admin.newShop": "નવી દુકાન",
     "admin.totalShops": "કુલ દુકાનો",

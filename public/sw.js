@@ -1,7 +1,7 @@
 /* WashDesk service worker.
  *
  * Goals: installable app, instant repeat loads, a friendly screen when the network is gone.
- * It deliberately does NOT cache data: API calls and Supabase requests always go to the network.
+ * It deliberately does NOT cache data: API calls always go to the network.
  *
  *  - /_next/static/*       content-hashed build files  -> cache first
  *  - icons, fonts, images  -> stale-while-revalidate

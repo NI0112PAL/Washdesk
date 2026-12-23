@@ -178,5 +178,32 @@ export type PublicStorePayload = {
   services: Pick<ServiceItem, "id" | "item_name" | "service_type" | "price" | "icon_name">[];
 };
 
+export type Plan = {
+  id: string;
+  name: string;
+  price: number;
+  duration_days: number;
+  max_stores: number;
+  max_orders_per_month: number;
+  features: string[];
+  is_active: boolean;
+  created_at: string;
+};
+
+export type AdminStore = {
+  id: string;
+  org_id: string;
+  org_name: string;
+  code: string | null;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  phone: string;
+  address: string;
+  upi_id: string | null;
+  whatsapp_enabled: boolean;
+  created_at: string;
+};
+
 /** Legacy alias */
 export type Shop = Store;

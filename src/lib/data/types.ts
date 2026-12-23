@@ -119,7 +119,7 @@ export type ServiceInput = Pick<ServiceItem, "item_name" | "service_type" | "pri
 
 /**
  * Single boundary between the UI and storage.
- * Two implementations: supabaseRepo (real) and demoRepo (localStorage).
+ * Two implementations: mongoRepo (real) and demoRepo (localStorage).
  * Every method throws an Error with a human-readable message on failure.
  */
 export interface Repo {
@@ -172,12 +172,16 @@ export interface Repo {
   adminListOrgs(): Promise<OrgSummary[]>;
   adminCreateOrg(input: {
     name: string;
-    ownerEmail: string;
+    ownerName: string;
+    /** Email, 10-digit mobile or username the owner signs in with. */
+    ownerLoginId: string;
+    /** Empty only for an email owner, who then signs up or uses Google. */
+    ownerPassword: string;
     storeName: string;
     phone: string;
     address: string;
     validTill: string;
-  }): Promise<void>;
+  }): Promise<"created" | "linked" | "invited">;
   adminUpdateOrg(
     id: string,
     patch: { name: string; plan: string; status: "active" | "expired"; validTill: string }
