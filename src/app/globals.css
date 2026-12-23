@@ -6,8 +6,13 @@
   --color-primary-light: #38BDF8;
   --color-navy: #0A192F;
   --color-navy-light: #112240;
+  --color-gold: #E3B565;
+  --color-gold-dark: #C99A45;
+  --color-gold-light: #F2D9A6;
+  --color-gold-soft: #FBF3E2;
   --color-backdrop: #F6F8FB;
   --color-backdrop-alt: #EEF2F7;
+  --font-brand: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --animate-fade-in: fade-in 0.15s ease-out;

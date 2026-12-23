@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -10,7 +11,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 /* Button                                                                      */
 /* -------------------------------------------------------------------------- */
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "default" | "secondary" | "outline" | "ghost" | "destructive" | "success";
+  variant?: "default" | "secondary" | "outline" | "ghost" | "destructive" | "success" | "gold";
   size?: "sm" | "md" | "lg" | "icon";
   loading?: boolean;
 }
@@ -24,6 +25,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
       destructive: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
       success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
+      gold: "bg-gold text-navy hover:bg-gold-dark shadow-sm shadow-gold/30",
     };
     const sizes = {
       sm: "h-8 px-3 text-xs font-semibold rounded-lg gap-1.5",
@@ -368,7 +370,7 @@ export function Tabs({
             <span
               className={cn(
                 "ml-1.5 px-1.5 py-0.5 text-xs rounded-full tabular-nums",
-                tab.alert && tab.count ? "bg-amber-400 text-navy font-bold order-blink" : activeTab === tab.value ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
+                tab.alert && tab.count ? "bg-gold text-navy font-bold order-blink" : activeTab === tab.value ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
               )}
             >
               {tab.count}
@@ -496,24 +498,31 @@ export function Avatar({ name, className }: { name: string; className?: string }
   );
 }
 
-export function Logo({ className, dark = false, size = "md" }: { className?: string; dark?: boolean; size?: "sm" | "md" | "lg" }) {
-  const dim = size === "lg" ? "w-11 h-11" : size === "sm" ? "w-7 h-7" : "w-9 h-9";
-  const text = size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-xl";
+export function Logo({
+  className,
+  dark = false,
+  size = "md",
+  tagline = false,
+}: {
+  className?: string;
+  dark?: boolean;
+  size?: "sm" | "md" | "lg";
+  tagline?: boolean;
+}) {
+  const px = size === "lg" ? 52 : size === "sm" ? 30 : 40;
+  const text = size === "lg" ? "text-[2rem]" : size === "sm" ? "text-lg" : "text-2xl";
   return (
-    <span className={cn("inline-flex items-center gap-2.5 font-extrabold tracking-tight", text, dark ? "text-white" : "text-slate-900", className)}>
-      <svg viewBox="0 0 40 40" className={dim} aria-hidden>
-        <defs>
-          <linearGradient id="wd-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#38BDF8" />
-            <stop offset="1" stopColor="#0369A1" />
-          </linearGradient>
-        </defs>
-        <rect width="40" height="40" rx="11" fill="url(#wd-g)" />
-        <path d="M20 7.5c4.8 6.2 8.2 10 8.2 14.4a8.2 8.2 0 1 1-16.4 0C11.8 17.5 15.2 13.700 20 7.500Z" fill="#fff" fillOpacity=".95" />
-        <path d="M15.800 22.500c.6 2.300 2.500 3.800 4.800 3.900" stroke="#0369A1" strokeWidth="1.800" strokeLinecap="round" fill="none" />
-      </svg>
-      <span>
-        Wash<span className={dark ? "text-sky-300" : "text-primary"}>Desk</span>
+    <span className={cn("inline-flex items-center gap-3", className)}>
+      <Image src="/logo-icon.png" alt="" width={px} height={px} priority className="shrink-0 rounded-[22%]" style={{ width: px, height: px }} />
+      <span className="flex flex-col leading-none">
+        <span className={cn("font-extrabold tracking-tight", text, dark ? "text-white" : "text-navy")} style={{ fontFamily: "var(--font-brand)" }}>
+          Wash<span className={dark ? "text-sky-400" : "text-primary"}>Desk</span>
+        </span>
+        {tagline && (
+          <span className={cn("mt-1.5 text-[10px] font-medium uppercase tracking-[0.22em]", dark ? "text-gold-light/80" : "text-slate-500")}>
+            Laundry · Dry Clean · Press
+          </span>
+        )}
       </span>
     </span>
   );

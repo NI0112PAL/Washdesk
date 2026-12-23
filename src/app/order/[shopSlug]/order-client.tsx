@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Home, MessageCircle, Minus, Phone, Plus, Store as StoreIcon } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
+import { Logo } from "@/components/ui";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { buildCustomerRequestMessage } from "@/lib/messages";
 import { cn, formatCurrency, getWhatsAppUrl } from "@/lib/utils";
@@ -161,7 +162,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   return (
     <div className="min-h-screen bg-backdrop text-slate-900 pb-40">
       {/* Header */}
-      <header className="bg-navy text-white px-4 pt-5 pb-8">
+      <header className="bg-navy text-white px-4 pt-5 pb-8 border-b-4 border-gold">
         <div className="max-w-xl mx-auto">
           <div className="flex gap-2 mb-5" role="group" aria-label="Language">
             {LOCALES.map((l) => (
@@ -180,8 +181,8 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
-              <StoreIcon className="w-6 h-6 text-sky-300" />
+            <div className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center shrink-0">
+              <StoreIcon className="w-6 h-6 text-gold" />
             </div>
             <div className="min-w-0">
               <h1 className="text-2xl font-extrabold leading-tight">{shop.name}</h1>
@@ -227,7 +228,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
               </p>
               <div className="flex gap-2" aria-hidden>
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className={cn("h-2 flex-1 rounded-full", n <= step ? "bg-primary" : "bg-slate-200")} />
+                  <div key={n} className={cn("h-2 flex-1 rounded-full", n <= step ? "bg-gold" : "bg-slate-200")} />
                 ))}
               </div>
             </div>
@@ -243,7 +244,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                 ) : (
                   groups.map((g) => (
                     <div key={g.type} className="mb-5">
-                      <h3 className="text-xl font-bold text-primary-dark bg-sky-50 rounded-xl px-4 py-2.5 mb-2">
+                      <h3 className="text-xl font-bold text-navy bg-gold-soft border-l-4 border-gold rounded-xl px-4 py-2.5 mb-2">
                         {tServiceType(g.type as ServiceType)}
                       </h3>
                       <ul className="space-y-2">
@@ -254,7 +255,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                               key={s.id}
                               className={cn(
                                 "flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors",
-                                n > 0 ? "border-primary bg-sky-50/60" : "border-slate-200"
+                                n > 0 ? "border-gold bg-gold-soft" : "border-slate-200"
                               )}
                             >
                               <div className="w-14 h-14 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
@@ -431,6 +432,10 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
           </section>
         )}
       </main>
+
+      <footer className="max-w-xl mx-auto px-4 mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
+        {t("common.poweredBy")} <Logo size="sm" />
+      </footer>
 
       {/* Sticky action bar */}
       {!sent && (

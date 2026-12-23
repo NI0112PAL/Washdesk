@@ -78,16 +78,16 @@ export default function LoginPage() {
       {/* Brand panel */}
       <div className="hidden lg:flex flex-col justify-between bg-navy text-white p-12 relative overflow-hidden">
         <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        <div className="absolute -bottom-40 -left-20 w-96 h-96 rounded-full bg-sky-400/10 blur-3xl" />
-        <Logo dark size="lg" className="relative" />
+        <div className="absolute -bottom-40 -left-20 w-96 h-96 rounded-full bg-gold/10 blur-3xl" />
+        <Logo dark size="lg" tagline className="relative" />
         <div className="relative max-w-md">
           <h2 className="text-4xl font-extrabold leading-tight tracking-tight">{t("login.leftTitle")}</h2>
           <p className="mt-4 text-white/60">{t("login.leftDesc")}</p>
           <ul className="mt-8 space-y-3">
             {points.map((k) => (
               <li key={k} className="flex items-center gap-3 text-white/80 text-sm">
-                <span className="w-5 h-5 rounded-full bg-primary/30 flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3 text-sky-300" />
+                <span className="w-5 h-5 rounded-full bg-gold/20 flex items-center justify-center shrink-0">
+                  <Check className="w-3 h-3 text-gold" />
                 </span>
                 {t(k)}
               </li>
@@ -101,7 +101,7 @@ export default function LoginPage() {
       <div className="flex flex-col items-center justify-center p-5 sm:p-10 bg-white">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-between mb-8">
-            <Logo className="lg:hidden" />
+            <Logo tagline className="lg:hidden" />
             <LanguageSwitcher className="ml-auto" />
           </div>
 

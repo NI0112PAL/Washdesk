@@ -334,13 +334,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={cn(
           "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors",
           mobile ? "px-3 py-3" : "px-3 py-2.5",
-          active ? "bg-white/15 text-white" : "text-white/65 hover:text-white hover:bg-white/10"
+          active ? "bg-white/10 text-white shadow-[inset_3px_0_0_var(--color-gold)]" : "text-white/65 hover:text-white hover:bg-white/10"
         )}
       >
-        <Icon className="w-5 h-5 shrink-0" />
+        <Icon className={cn("w-5 h-5 shrink-0", active && "text-gold")} />
         {t(item.labelKey)}
         {item.href === "/requests" && newRequests > 0 && (
-          <span className="ml-auto min-w-6 h-6 px-1.5 rounded-full bg-amber-400 text-navy text-xs font-bold flex items-center justify-center order-blink">{newRequests}</span>
+          <span className="ml-auto min-w-6 h-6 px-1.5 rounded-full bg-gold text-navy text-xs font-bold flex items-center justify-center order-blink">{newRequests}</span>
         )}
       </Link>
     );
@@ -348,7 +348,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const sidebar = (
     <div className="flex flex-col h-full">
-      <div className="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
+      <div className="px-5 h-16 flex items-center justify-between border-b border-gold/25 shrink-0">
         <Logo dark />
         <button onClick={() => setDrawer(false)} className="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-white cursor-pointer" aria-label="Close menu">
           <X className="w-5 h-5" />
@@ -361,7 +361,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
       <div className="p-3 border-t border-white/10 space-y-3">
         <LanguageSwitcher dark compact className="w-full justify-between" />
-        <p className="text-[11px] text-white/40 px-1">© WashDesk</p>
+        <p className="text-[11px] text-gold-light/50 px-1">© WashDesk · Laundry · Dry Clean · Press</p>
       </div>
     </div>
   );
@@ -397,7 +397,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/requests"
                 aria-label={`${newRequests} ${t("req.newOrders")}`}
-                className="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-bold hover:bg-amber-100"
+                className="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-gold-soft border border-gold text-navy text-sm font-bold hover:bg-gold-light/60"
               >
                 <span className="relative flex">
                   <Bell className="w-5 h-5" />

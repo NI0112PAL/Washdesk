@@ -101,7 +101,7 @@ export default async function TrackingPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-backdrop">
-      <div className="bg-navy text-white py-6 px-4">
+      <div className="bg-navy text-white py-6 px-4 border-b-4 border-gold">
         <div className="max-w-lg mx-auto text-center">
           <TrackingLanguageBar />
           {shop.logo_url && (

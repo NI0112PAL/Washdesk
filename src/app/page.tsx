@@ -24,38 +24,38 @@ export default function HomePage() {
     <div className="min-h-screen bg-navy text-white">
       <header className="border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <Logo dark />
+          <Logo dark tagline />
           <div className="flex items-center gap-3">
             <LanguageSwitcher dark compact className="hidden sm:inline-flex" />
             <Link href="/login" className="text-sm text-white/70 hover:text-white">{t("home.signIn")}</Link>
-            <Link href="/login"><Button size="md">{t("home.getStarted")} <ArrowRight className="w-4 h-4" /></Button></Link>
+            <Link href="/login"><Button variant="gold" size="md">{t("home.getStarted")} <ArrowRight className="w-4 h-4" /></Button></Link>
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <section className="py-16 lg:py-28 text-center relative">
-          <div className="absolute inset-x-0 top-0 -z-0 mx-auto h-72 w-72 rounded-full bg-primary/25 blur-3xl" />
-          <span className="relative inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 rounded-full text-sky-200 text-sm font-medium mb-7">
+          <div className="absolute inset-x-0 top-0 -z-0 mx-auto h-72 w-72 rounded-full bg-gold/15 blur-3xl" />
+          <span className="relative inline-flex items-center gap-2 px-4 py-1.5 bg-gold/10 border border-gold/30 rounded-full text-gold-light text-sm font-medium mb-7">
             <Building2 className="w-4 h-4" /> {t("home.badge")}
           </span>
           <h1 className="relative text-4xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight mb-6">
             {t("home.heroTitle1")}
             <br />
-            <span className="text-sky-300">{t("home.heroTitle2")}</span>
+            <span className="text-gold">{t("home.heroTitle2")}</span>
           </h1>
           <p className="relative text-lg sm:text-xl text-white/60 max-w-2xl mx-auto mb-10">{t("home.heroDesc")}</p>
           <div className="relative flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/login"><Button size="lg" className="px-8">{t("home.startTrial")} <ArrowRight className="w-5 h-5" /></Button></Link>
+            <Link href="/login"><Button variant="gold" size="lg" className="px-8">{t("home.startTrial")} <ArrowRight className="w-5 h-5" /></Button></Link>
             <Link href="/order/demo"><Button variant="outline" size="lg" className="px-8 bg-transparent border-white/25 text-white hover:bg-white/10">{t("home.viewDemo")}</Button></Link>
           </div>
         </section>
 
         <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-20">
           {FEATURES.map((f) => (
-            <div key={f.title} className="bg-white/5 rounded-2xl p-6 border border-white/10 hover:bg-white/[0.08] transition-colors">
-              <div className="w-11 h-11 bg-primary/25 rounded-xl flex items-center justify-center mb-4">
-                <f.icon className="w-5 h-5 text-sky-300" />
+            <div key={f.title} className="bg-white/5 rounded-2xl p-6 border border-white/10 hover:bg-white/[0.08] hover:border-gold/30 transition-colors">
+              <div className="w-11 h-11 bg-gold/15 rounded-xl flex items-center justify-center mb-4">
+                <f.icon className="w-5 h-5 text-gold" />
               </div>
               <h3 className="font-bold mb-1.5">{t(f.title)}</h3>
               <p className="text-sm text-white/55 leading-relaxed">{t(f.desc)}</p>
@@ -64,7 +64,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 py-8 text-center text-sm text-white/40">
+      <footer className="border-t border-gold/20 py-8 text-center text-sm text-white/40">
         © {new Date().getFullYear()} {t("home.footer")}
       </footer>
     </div>
