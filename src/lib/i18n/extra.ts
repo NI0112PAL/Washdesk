@@ -299,6 +299,19 @@ export const EXTRA = {
   "share.posterSub": ["Open your phone camera and point at this code", "फ़ोन का कैमरा खोलें और इस कोड पर रखें", "ફોનનો કૅમેરા ખોલો અને આ કોડ પર રાખો"],
   "share.msg": ["Hello! Order your laundry pickup from our shop easily here:", "नमस्ते! हमारी दुकान पर कपड़े धुलवाने का ऑर्डर यहाँ आसानी से करें:", "નમસ્તે! અમારી દુકાને કપડાં ધોવડાવવાનો ઓર્ડર અહીં સરળતાથી કરો:"],
 
+  // customer app: your orders, quick actions
+  "co.myOrders": ["Your orders", "आपके ऑर्डर", "તમારા ઓર્ડર"],
+  "co.callShort": ["Call", "फ़ोन", "ફોન"],
+  "co.track": ["Track", "ट्रैक करें", "ટ્રેક કરો"],
+  "co.orderAgain": ["Order again", "फिर से ऑर्डर करें", "ફરી ઓર્ડર કરો"],
+  "co.sentOn": ["Order sent", "ऑर्डर भेजा", "ઓર્ડર મોકલ્યો"],
+  "co.showAll": ["Show all", "सभी देखें", "બધા જુઓ"],
+  "co.showLess": ["Show less", "कम दिखाएँ", "ઓછા જુઓ"],
+  "co.readyBy": ["Ready by", "तैयार होगा", "તૈયાર થશે"],
+  "co.directions": ["Directions", "रास्ता देखें", "રસ્તો જુઓ"],
+  "co.orderMore": ["Order more clothes", "और कपड़े धुलवाएँ", "વધુ કપડાં ધોવડાવો"],
+  "co.errReorder": ["These clothes are not on the shop's list any more. Please pick again.", "ये कपड़े अब दुकान की सूची में नहीं हैं। कृपया फिर से चुनें।", "આ કપડાં હવે દુકાનની યાદીમાં નથી. કૃપા કરીને ફરી પસંદ કરો."],
+
   // app install (PWA) + offline
   "pwa.install": ["Install app", "ऐप इंस्टॉल करें", "એપ ઇન્સ્ટોલ કરો"],
   "pwa.installShop": ["Save to home screen", "होम स्क्रीन पर सेव करें", "હોમ સ્ક્રીન પર સેવ કરો"],

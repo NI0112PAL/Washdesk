@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Home, MessageCircle, Minus, Phone, Plus, Store as StoreIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Home, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { Logo } from "@/components/ui";
 import { InstallAppButton } from "@/components/pwa/install-button";
+import { MyOrders } from "@/components/customer/my-orders";
+import { newRequestId, saveRequest as rememberRequest, type SavedRequest } from "@/lib/customer-history";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { buildCustomerRequestMessage } from "@/lib/messages";
 import { cn, formatCurrency, getWhatsAppUrl } from "@/lib/utils";
@@ -139,6 +141,16 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     } catch {
       /* private mode: fine */
     }
+    // Remember it on this phone so "Your orders" can offer "Order again" (WhatsApp may still be unsent, that is fine).
+    rememberRequest({
+      kind: "request",
+      id: newRequestId(),
+      slug: shop.slug,
+      at: new Date().toISOString(),
+      pickup,
+      total,
+      lines: chosen.map((s) => ({ service_id: s.id, item_name: s.item_name, service_type: s.service_type, qty: qty[s.id], price: s.price })),
+    });
     // Wait briefly for the save, but never leave the customer stuck on a slow network.
     const ok = await Promise.race([saveRequest(), new Promise<boolean>((r) => setTimeout(() => r(false), 4000))]);
     setSaved(ok);
@@ -146,6 +158,26 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     setSending(false);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     window.location.assign(waLink());
+  }
+
+  /** "Order again": refill the cart from a past order (matching today's rate list), then jump to review. */
+  function reorder(past: SavedRequest) {
+    const next: Record<string, number> = {};
+    for (const l of past.lines) {
+      const match =
+        services.find((s) => s.id === l.service_id) ??
+        services.find((s) => s.item_name === l.item_name && s.service_type === l.service_type);
+      if (match) next[match.id] = Math.min(99, (next[match.id] ?? 0) + l.qty);
+    }
+    if (Object.keys(next).length === 0) {
+      setError(t("co.errReorder"));
+      return;
+    }
+    setQty(next);
+    setNote("");
+    setPickup(past.pickup);
+    const detailsOk = name.trim().length >= 2 && /^[6-9]\d{9}$/.test(phone) && address.trim().length >= 5;
+    go(detailsOk ? 3 : 2);
   }
 
   function reset() {
@@ -186,14 +218,46 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
               <StoreIcon className="w-6 h-6 text-gold" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold leading-tight">{shop.name}</h1>
+              <h1 className="text-2xl font-extrabold leading-tight break-words">{shop.name}</h1>
               {shop.address && <p className="text-base text-white/60 truncate">{shop.address}</p>}
             </div>
           </div>
+          {(hasPhone || shop.address) && (
+            <div className="mt-4 grid grid-flow-col auto-cols-fr gap-2">
+              {hasPhone && (
+                <a
+                  href={`tel:+91${shop.phone.replace(/\D/g, "").slice(-10)}`}
+                  className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
+                >
+                  <Phone className="w-5 h-5" /> {t("co.callShort")}
+                </a>
+              )}
+              {hasPhone && (
+                <a
+                  href={getWhatsAppUrl(shop.phone, `Hello ${shop.name}`)}
+                  className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
+                >
+                  <MessageCircle className="w-5 h-5" /> WhatsApp
+                </a>
+              )}
+              {shop.address && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
+                >
+                  <MapPin className="w-5 h-5" /> {t("co.directions")}
+                </a>
+              )}
+            </div>
+          )}
+          <InstallAppButton variant="gold" size="lg" className="mt-3 w-full" />
         </div>
       </header>
 
       <main ref={topRef} className="max-w-xl mx-auto px-4 -mt-4 scroll-mt-2">
+        {!sent && step === 1 && <MyOrders slug={shop.slug} onReorder={reorder} />}
         {sent ? (
           <section className="bg-white rounded-3xl shadow-lg border border-slate-200 p-6 text-center">
             <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
@@ -256,18 +320,18 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                             <li
                               key={s.id}
                               className={cn(
-                                "flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors",
+                                "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 p-3 transition-colors",
                                 n > 0 ? "border-gold bg-gold-soft" : "border-slate-200"
                               )}
                             >
-                              <div className="w-14 h-14 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
-                                <GarmentIcon name={s.item_name} iconName={s.icon_name} className="w-10 h-10" />
+                              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
+                                <GarmentIcon name={s.item_name} iconName={s.icon_name} className="w-9 h-9 sm:w-10 sm:h-10" />
                               </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xl font-bold text-slate-900 leading-tight">{tItem(s.item_name)}</p>
+                              <div className="min-w-[7rem] flex-1">
+                                <p className="text-xl font-bold text-slate-900 leading-tight break-words">{tItem(s.item_name)}</p>
                                 <p className="text-lg text-slate-600">{formatCurrency(s.price)}</p>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex items-center gap-2 shrink-0 ml-auto">
                                 {n > 0 && (
                                   <>
                                     <button
@@ -305,15 +369,15 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                     <div className="grid grid-cols-2 gap-3">
                       <a
                         href={`tel:+91${shop.phone.replace(/\D/g, "").slice(-10)}`}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-navy text-white text-lg font-bold py-4"
+                        className="flex items-center justify-center gap-2 min-w-0 rounded-xl bg-navy text-white text-base sm:text-lg font-bold leading-tight text-center px-2 py-4"
                       >
-                        <Phone className="w-5 h-5" /> {t("co.call")}
+                        <Phone className="w-5 h-5 shrink-0" /> {t("co.call")}
                       </a>
                       <a
                         href={getWhatsAppUrl(shop.phone, `Hello ${shop.name}`)}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] text-white text-lg font-bold py-4"
+                        className="flex items-center justify-center gap-2 min-w-0 rounded-xl bg-[#25D366] text-white text-base sm:text-lg font-bold leading-tight text-center px-2 py-4"
                       >
-                        <MessageCircle className="w-5 h-5" /> {t("co.chat")}
+                        <MessageCircle className="w-5 h-5 shrink-0" /> {t("co.chat")}
                       </a>
                     </div>
                   </div>
@@ -442,7 +506,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       {/* Sticky action bar */}
       {!sent && (
         <div className="fixed inset-x-0 bottom-0 z-20 bg-white border-t-2 border-slate-200 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
-          <div className="max-w-xl mx-auto px-4 pt-3 pb-4">
+          <div className="max-w-xl mx-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {error && (
               <p role="alert" className="mb-2 rounded-xl bg-red-50 text-red-700 text-lg font-bold px-4 py-2.5 text-center">
                 {error}

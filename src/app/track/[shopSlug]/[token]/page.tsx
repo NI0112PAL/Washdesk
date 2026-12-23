@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/i18n/translations";
 import type { Order, Shop, OrderItem, TrackingPayload } from "@/lib/types/database";
 import { TrackingClient, TrackingLanguageBar } from "./tracking-client";
+import { RememberOrder } from "@/components/customer/remember-order";
 
 interface PageProps {
   params: Promise<{ shopSlug: string; token: string }>;
@@ -253,6 +255,14 @@ export default async function TrackingPage({ params }: PageProps) {
             balanceAmount={order.balance_amount}
           />
         )}
+
+        <Link
+          href={`/order/${encodeURIComponent(shopSlug)}`}
+          className="block text-center rounded-2xl bg-primary text-white text-lg font-bold py-4 active:scale-[0.99]"
+        >
+          {t("co.orderMore")}
+        </Link>
+        <RememberOrder slug={shopSlug} token={token} shopName={shop.name} orderNumber={order.order_number} status={order.order_status} />
 
         <div className="text-center pt-4">
           <p className="text-xs text-slate-400">

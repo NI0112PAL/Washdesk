@@ -79,7 +79,7 @@ export default function ReportsPage() {
           {data.orders_count === 0 && data.collected === 0 ? (
             <Card><EmptyState icon={<BarChart3 className="w-8 h-8" />} title={t("rep.empty")} /></Card>
           ) : (
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader title={t("rep.byDay")} />
                 <div className="p-5">

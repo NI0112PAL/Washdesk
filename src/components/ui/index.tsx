@@ -74,16 +74,16 @@ export function CardHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn("px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3", className)}>
+    <div className={cn("px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {title ? (
-        <h2 className="font-semibold text-slate-900 flex items-center gap-2 text-[15px]">
-          {icon && <span className="text-primary">{icon}</span>}
-          {title}
+        <h2 className="min-w-0 font-semibold text-slate-900 flex items-center gap-2 text-[15px]">
+          {icon && <span className="text-primary shrink-0">{icon}</span>}
+          <span className="min-w-0 break-words">{title}</span>
         </h2>
       ) : (
         children
       )}
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -275,20 +275,20 @@ export function Modal({
       <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
       <div
         className={cn(
-          "relative bg-white w-full sm:max-w-lg max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up",
+          "relative bg-white w-full sm:max-w-lg max-h-[92vh] max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up",
           className
         )}
       >
         {title && (
-          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
-            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-            <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
+          <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-100 shrink-0">
+            <h3 className="min-w-0 text-lg font-semibold text-slate-900 break-words">{title}</h3>
+            <button onClick={onClose} aria-label="Close" className="shrink-0 ml-2 p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
               <X className="w-5 h-5" />
             </button>
           </div>
         )}
-        <div className="p-5 overflow-y-auto">{children}</div>
-        {footer && <div className="px-5 py-4 border-t border-slate-100 shrink-0 flex gap-3">{footer}</div>}
+        <div className="p-4 sm:p-5 overflow-y-auto overflow-x-hidden min-h-0">{children}</div>
+        {footer && <div className="px-4 sm:px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 shrink-0 flex gap-3">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -426,7 +426,7 @@ export function PageHeader({
   return (
     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight break-words">{title}</h1>
         {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
@@ -457,14 +457,14 @@ export function StatCard({
     red: "bg-red-100 text-red-700",
   };
   const inner = (
-    <Card className={cn("p-4 h-full", href && "hover:border-primary/40 hover:shadow-md transition-all")}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{value}</p>
+    <Card className={cn("p-3.5 sm:p-4 h-full", href && "hover:border-primary/40 hover:shadow-md transition-all")}>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+        <div className={cn("p-2 sm:p-2.5 rounded-xl shrink-0 self-start sm:order-2", tones[tone])}>{icon}</div>
+        <div className="min-w-0 sm:order-1">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wide leading-tight break-words">{label}</p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums break-words">{value}</p>
           {hint && <p className="text-xs text-slate-400 mt-0.5">{hint}</p>}
         </div>
-        <div className={cn("p-2.5 rounded-xl shrink-0", tones[tone])}>{icon}</div>
       </div>
     </Card>
   );

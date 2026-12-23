@@ -200,7 +200,7 @@ function StoreSwitcher() {
         {multi && <ChevronsUpDown className="w-4 h-4 text-slate-400 shrink-0" />}
       </button>
       {open && (
-        <div role="listbox" className="absolute z-50 mt-2 w-72 max-w-[85vw] rounded-xl border border-slate-200 bg-white shadow-xl p-1.5 animate-fade-in">
+        <div role="listbox" className="absolute z-50 mt-2 w-72 max-w-[calc(100vw-4.5rem)] rounded-xl border border-slate-200 bg-white shadow-xl p-1.5 animate-fade-in">
           <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t("shell.switchStore")}</p>
           {[{ id: ALL_STORES, name: t("shell.allStores"), sub: `${stores.length} ${t("nav.stores").toLowerCase()}` }, ...stores.map((s) => ({ id: s.id, name: s.name, sub: s.code ?? "" }))].map((o) => (
             <button
@@ -459,7 +459,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={n.href}
                 href={n.href}
-                className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-primary" : "text-slate-500")}
+                className={cn("flex flex-col items-center gap-0.5 min-w-0 px-0.5 py-2 text-[11px] font-medium", active ? "text-primary" : "text-slate-500")}
               >
                 {primary ? (
                   <span className="-mt-6 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30 ring-4 ring-white">
@@ -473,13 +473,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   </span>
                 )}
-                {t(n.labelKey)}
+                <span className="max-w-full truncate">{t(n.labelKey)}</span>
               </Link>
             );
           })}
-          <button onClick={() => setDrawer(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500 cursor-pointer">
+          <button onClick={() => setDrawer(true)} className="flex flex-col items-center gap-0.5 min-w-0 px-0.5 py-2 text-[11px] font-medium text-slate-500 cursor-pointer">
             <Menu className="w-5 h-5" />
-            {t("nav.more")}
+            <span className="max-w-full truncate">{t("nav.more")}</span>
           </button>
         </div>
       </nav>

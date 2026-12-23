@@ -115,7 +115,7 @@ export default function TeamPage() {
 
       <Card>
         <CardHeader title={t("team.rolesTitle")} />
-        <dl className="p-5 grid sm:grid-cols-2 gap-4 text-sm">
+        <dl className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           {ROLES.map((r) => (
             <div key={r}>
               <dt><Badge className={ROLE_TONE[r]}>{t(`role.${r}` as TranslationKey)}</Badge></dt>

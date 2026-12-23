@@ -53,7 +53,7 @@ export default function OnboardingPage() {
           <form onSubmit={submit} className="space-y-4">
             <Input label={t("onb.orgName")} icon={<Building2 className="w-4 h-4" />} value={orgName} onChange={(e) => setOrgName(e.target.value)} required minLength={2} placeholder="SparkClean Laundry" hint={t("onb.orgHint")} />
             <Input label={t("onb.storeName")} icon={<Store className="w-4 h-4" />} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={t("onb.storePlaceholder")} hint={t("onb.storeHint")} />
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input label={t("common.phone")} icon={<Phone className="w-4 h-4" />} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" placeholder="9876543210" />
               <Input label={t("common.address")} icon={<MapPin className="w-4 h-4" />} value={address} onChange={(e) => setAddress(e.target.value)} />
             </div>

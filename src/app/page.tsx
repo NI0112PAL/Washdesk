@@ -53,7 +53,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-20">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-20">
           {FEATURES.map((f) => (
             <div key={f.title} className="bg-white/5 rounded-2xl p-6 border border-white/10 hover:bg-white/[0.08] hover:border-gold/30 transition-colors">
               <div className="w-11 h-11 bg-gold/15 rounded-xl flex items-center justify-center mb-4">

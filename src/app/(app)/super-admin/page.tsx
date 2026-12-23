@@ -89,7 +89,7 @@ export default function SuperAdminPage() {
       ) : orgs.length === 0 ? (
         <Card><EmptyState icon={<Building2 className="w-8 h-8" />} title={t("admin.noOrgs")} action={<Button onClick={openCreate}><Plus className="w-4 h-4" /> {t("admin.newOrg")}</Button>} /></Card>
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {orgs.map((o) => (
             <Card key={o.id} className="p-5">
               <div className="flex items-start justify-between gap-2 mb-3">
@@ -129,7 +129,7 @@ export default function SuperAdminPage() {
             <>
               <Input label={t("admin.ownerEmail")} type="email" value={form.ownerEmail} onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })} hint={t("admin.ownerHint")} />
               <Input label={t("onb.storeName")} value={form.storeName} onChange={(e) => setForm({ ...form, storeName: e.target.value })} />
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input label={t("common.phone")} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                 <Input label={t("common.address")} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               </div>

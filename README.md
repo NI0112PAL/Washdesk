@@ -21,7 +21,11 @@ WashDesk is an installable web app: full-screen, own home-screen icon, no app st
 
 - **Staff app**: open the site on a phone and tap *Install app* (login page, landing page or the menu). Opens on the dashboard.
 - **Customer app**: the shop's ordering page (`/order/<shop-slug>`) has its own manifest, so a customer who saves it
-  to their home screen gets that shop's "order laundry" app, not the staff app. The button appears after they place an order.
+  to their home screen gets that shop's "order laundry" app, not the staff app. Inside it the customer gets: *Call / WhatsApp /
+  Directions* buttons, the 3-step order flow, and **Your orders** (kept on their own phone, no account needed): tracking links
+  they opened from the shop's WhatsApp message with **live status**, and past orders with one-tap **Order again**.
+  Tracking pages link back with *Order more clothes*. (On iPhone the installed app has separate storage from Safari, so
+  tracking links opened in Safari are only listed in the Safari version.)
 - Android/Chrome shows the native install dialog. iPhone/iPad shows a 3-step *Share > Add to Home Screen* guide.
 - Offline: screens you already opened still load; anything new shows an "You're offline" page. Data is never cached
   (API and Supabase calls always go live), so orders/payments need internet.

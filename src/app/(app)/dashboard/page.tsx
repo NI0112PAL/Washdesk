@@ -15,19 +15,19 @@ import type { Order } from "@/lib/types/database";
 
 function MiniOrder({ order, onChanged, showActions }: { order: Order; onChanged: () => void; showActions?: boolean }) {
   return (
-    <div className="px-5 py-3 hover:bg-slate-50/60">
+    <div className="px-4 sm:px-5 py-3 hover:bg-slate-50/60">
       <div className="flex items-start gap-3">
         <Link href={`/orders/${order.id}`} className="flex-1 min-w-0 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><ShoppingBag className="w-5 h-5" /></div>
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-primary/10 text-primary items-center justify-center shrink-0"><ShoppingBag className="w-5 h-5" /></div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5 whitespace-nowrap">
+            <p className="text-sm font-semibold text-slate-900 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               {generateOrderDisplay(order.order_number)} <StoreTag storeId={order.shop_id} />
             </p>
             <p className="text-xs text-slate-500 truncate">{order.customer?.name} · {order.customer?.phone}</p>
             <DeliveryTime order={order} />
           </div>
         </Link>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-col items-end gap-1 shrink-0">
           <div className="text-right">
             <p className="text-sm font-semibold text-slate-900 tabular-nums">{formatCurrency(order.total_amount)}</p>
             {order.balance_amount > 0 && <p className="text-xs text-red-600 tabular-nums">{formatCurrency(order.balance_amount)}</p>}
@@ -36,7 +36,7 @@ function MiniOrder({ order, onChanged, showActions }: { order: Order; onChanged:
         </div>
       </div>
       {showActions && (
-        <div className="mt-2 pl-[52px]">
+        <div className="mt-2 sm:pl-[52px]">
           <OrderActions order={order} onChanged={onChanged} />
         </div>
       )}
@@ -125,7 +125,7 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className="grid xl:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
         <Card>
           <CardHeader title={t("dash.readyForPickup")} icon={<CheckCircle2 className="w-4 h-4" />} action={<Link href="/orders?status=Ready" className="text-sm text-primary font-medium">{t("dash.viewAll")}</Link>} />
           <div className="divide-y divide-slate-100">

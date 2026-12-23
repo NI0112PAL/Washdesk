@@ -136,7 +136,7 @@ export default function SettingsPage() {
           <CardHeader title={t("settings.shopDetails")} icon={<StoreIcon className="w-4 h-4" />} />
           <div className="p-5 space-y-5">
             {topRole === "owner" && org && <Input label={t("settings.orgName")} value={orgName} onChange={(e) => setOrgName(e.target.value)} hint={t("settings.orgHint")} />}
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input label={t("settings.shopName")} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Input label={t("common.phone")} value={form.phone} inputMode="numeric" onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/[^\d+ ]/g, "") })} />
               <Input label={t("common.address")} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} wrapperClassName="md:col-span-2" />
@@ -147,7 +147,7 @@ export default function SettingsPage() {
             </div>
             <div className="border-t border-slate-100 pt-5">
               <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-3"><MessageCircle className="w-4 h-4" /> {t("settings.whatsappTitle")}</h3>
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Input label={t("settings.whatsappKey")} type="password" autoComplete="off" value={waKey} onChange={(e) => setWaKey(e.target.value)} placeholder={store.whatsapp_enabled ? t("settings.keySaved") : t("settings.whatsappPlaceholder")} hint={t("settings.keyHint")} />
                 <Input label={t("settings.provider")} value={form.whatsapp_provider} onChange={(e) => setForm({ ...form, whatsapp_provider: e.target.value })} />
               </div>

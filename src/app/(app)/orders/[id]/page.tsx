@@ -46,8 +46,8 @@ export default function OrderDetailPage() {
       <Link href="/orders" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"><ArrowLeft className="w-4 h-4" /> {t("common.backToOrders")}</Link>
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5 flex-wrap">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5 flex-wrap">
             {generateOrderDisplay(order.order_number)} <StoreTag storeId={order.shop_id} />
           </h1>
           <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -59,16 +59,17 @@ export default function OrderDetailPage() {
         <Link href={`/orders/${order.id}/print`}><Button variant="outline"><Printer className="w-4 h-4" /> {t("common.print")}</Button></Link>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
-          <Card className="p-5">
-            <ol className="flex items-start justify-between relative" aria-label={t("common.status")}>
-              <div className="absolute top-4 left-6 right-6 h-1 bg-slate-200 rounded-full" />
-              <div className="absolute top-4 left-6 h-1 bg-primary rounded-full transition-all" style={{ width: `calc((100% - 48px) * ${idx / (ORDER_STATUSES.length - 1)})` }} />
+          <Card className="p-4 sm:p-5">
+            <ol className="flex items-start relative" aria-label={t("common.status")}>
+              {/* Track runs between the first and last circle centres (each column is an equal share) */}
+              <div className="absolute top-4 h-1 bg-slate-200 rounded-full" style={{ left: `${50 / ORDER_STATUSES.length}%`, right: `${50 / ORDER_STATUSES.length}%` }} />
+              <div className="absolute top-4 h-1 bg-primary rounded-full transition-all" style={{ left: `${50 / ORDER_STATUSES.length}%`, width: `${((100 * (ORDER_STATUSES.length - 1)) / ORDER_STATUSES.length) * (idx / (ORDER_STATUSES.length - 1))}%` }} />
               {ORDER_STATUSES.map((s, i) => (
-                <li key={s} className="relative z-10 flex flex-col items-center gap-2 w-16">
+                <li key={s} className="relative z-10 flex flex-col items-center gap-2 flex-1 min-w-0 px-0.5">
                   <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 ${i <= idx ? "bg-primary border-primary text-white" : "bg-white border-slate-300 text-slate-400"}`}>{i <= idx ? "✓" : i + 1}</span>
-                  <span className={`text-xs font-medium text-center ${i <= idx ? "text-primary" : "text-slate-400"}`}>{tStatus(s)}</span>
+                  <span className={`text-[11px] sm:text-xs font-medium text-center leading-tight break-words max-w-full ${i <= idx ? "text-primary" : "text-slate-400"}`}>{tStatus(s)}</span>
                 </li>
               ))}
             </ol>
@@ -79,13 +80,13 @@ export default function OrderDetailPage() {
             <CardHeader title={t("detail.orderItems")} />
             <ul className="divide-y divide-slate-100">
               {order.items.map((it, i) => (
-                <li key={i} className="px-5 py-3 flex items-start justify-between gap-3">
-                  <div>
+                <li key={i} className="px-4 sm:px-5 py-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0 break-words">
                     <p className="text-sm font-medium text-slate-900">{tItem(it.item_name)} <span className="text-slate-400">× {it.qty}</span></p>
                     <p className="text-xs text-slate-500">{tServiceType(it.service_type)} · {formatCurrency(it.price)}</p>
                     {it.notes && <p className="text-xs text-amber-700 bg-amber-50 rounded px-2 py-0.5 mt-1 inline-block">📝 {it.notes}</p>}
                   </div>
-                  <span className="text-sm font-semibold tabular-nums">{formatCurrency(it.price * it.qty)}</span>
+                  <span className="text-sm font-semibold tabular-nums shrink-0">{formatCurrency(it.price * it.qty)}</span>
                 </li>
               ))}
             </ul>
@@ -126,8 +127,8 @@ export default function OrderDetailPage() {
               <ul className="pt-3 border-t border-slate-100 space-y-2">
                 {payments.map((p) => (
                   <li key={p.id} className="flex justify-between text-xs text-slate-600">
-                    <span>{formatDate(p.created_at)} · {t(`method.${p.method}` as TranslationKey)}</span>
-                    <span className="font-semibold tabular-nums text-slate-800">{formatCurrency(p.amount)}</span>
+                    <span className="min-w-0">{formatDate(p.created_at)} · {t(`method.${p.method}` as TranslationKey)}</span>
+                    <span className="font-semibold tabular-nums text-slate-800 shrink-0 pl-2">{formatCurrency(p.amount)}</span>
                   </li>
                 ))}
               </ul>

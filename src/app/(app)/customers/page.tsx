@@ -51,28 +51,37 @@ export default function CustomersPage() {
         <Card><EmptyState icon={<Users className="w-8 h-8" />} title={t("cust.none")} description={t("cust.noneDesc")} /></Card>
       ) : (
         <Card className="divide-y divide-slate-100 overflow-hidden">
-          {data.rows.map((r) => (
-            <div key={r.customer.id} className="px-5 py-3.5 flex items-center gap-4 hover:bg-slate-50/60">
-              <Avatar name={r.customer.name} />
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-slate-900 truncate">{r.customer.name}</p>
-                <p className="text-xs text-slate-500 truncate">{r.customer.phone}{r.customer.address ? ` · ${r.customer.address}` : ""}</p>
-              </div>
-              <div className="hidden sm:block text-right text-xs text-slate-500 w-28">
-                <p><span className="font-semibold text-slate-800">{r.orders_count}</span> {t("orders.title").toLowerCase()}</p>
-                {r.last_order_at && <p>{formatDate(r.last_order_at).split(",")[0]}</p>}
-              </div>
-              <div className="text-right w-24 shrink-0">
-                <p className="text-sm font-semibold tabular-nums">{formatCurrency(r.total_spent)}</p>
-                {r.dues > 0 ? <p className="text-xs text-red-600 font-medium tabular-nums">{t("common.due")} {formatCurrency(r.dues)}</p> : <p className="text-xs text-slate-400">{t("cust.spent")}</p>}
-              </div>
-              <div className="flex gap-1 shrink-0">
+          {data.rows.map((r) => {
+            const actions = (
+              <>
                 <a href={`tel:${r.customer.phone}`} aria-label="Call"><Button variant="ghost" size="sm" className="px-2.5"><Phone className="w-4 h-4" /></Button></a>
                 <a href={getWhatsAppUrl(r.customer.phone, "")} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Button variant="ghost" size="sm" className="px-2.5 text-emerald-700"><MessageCircle className="w-4 h-4" /></Button></a>
                 {can("orders.view") && <Link href={`/orders?q=${r.customer.phone}`}><Button variant="outline" size="sm">{t("nav.orders")}</Button></Link>}
+              </>
+            );
+            return (
+              <div key={r.customer.id} className="px-4 sm:px-5 py-3.5 hover:bg-slate-50/60">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <Avatar name={r.customer.name} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{r.customer.name}</p>
+                    <p className="text-xs text-slate-500 truncate">{r.customer.phone}{r.customer.address ? ` · ${r.customer.address}` : ""}</p>
+                  </div>
+                  <div className="hidden sm:block text-right text-xs text-slate-500 w-28">
+                    <p><span className="font-semibold text-slate-800">{r.orders_count}</span> {t("orders.title").toLowerCase()}</p>
+                    {r.last_order_at && <p>{formatDate(r.last_order_at).split(",")[0]}</p>}
+                  </div>
+                  <div className="text-right shrink-0 sm:w-24">
+                    <p className="text-sm font-semibold tabular-nums">{formatCurrency(r.total_spent)}</p>
+                    {r.dues > 0 ? <p className="text-xs text-red-600 font-medium tabular-nums">{t("common.due")} {formatCurrency(r.dues)}</p> : <p className="text-xs text-slate-400">{t("cust.spent")}</p>}
+                  </div>
+                  <div className="hidden sm:flex gap-1 shrink-0">{actions}</div>
+                </div>
+                {/* Phones: actions move under the name so nothing is squeezed */}
+                <div className="flex sm:hidden flex-wrap gap-1 mt-2 pl-12">{actions}</div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </Card>
       )}
 

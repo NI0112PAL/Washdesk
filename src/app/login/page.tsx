@@ -75,7 +75,7 @@ export default function LoginPage() {
   const points: TranslationKey[] = ["login.point1", "login.point2", "login.point3", "login.point4"];
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[1fr_minmax(0,560px)]">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[1fr_minmax(0,560px)]">
       {/* Brand panel */}
       <div className="hidden lg:flex flex-col justify-between bg-navy text-white p-12 relative overflow-hidden">
         <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
@@ -99,9 +99,9 @@ export default function LoginPage() {
       </div>
 
       {/* Form panel */}
-      <div className="flex flex-col items-center justify-center p-5 sm:p-10 bg-white">
-        <div className="w-full max-w-md">
-          <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col items-center justify-center min-w-0 p-5 sm:p-10 bg-white">
+        <div className="w-full max-w-md min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 mb-8">
             <Logo tagline className="lg:hidden" />
             <LanguageSwitcher className="ml-auto" />
           </div>

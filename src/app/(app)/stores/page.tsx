@@ -44,7 +44,7 @@ export default function StoresPage() {
       {stores.length === 0 ? (
         <Card><EmptyState icon={<Building2 className="w-8 h-8" />} title={t("stores.none")} /></Card>
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {stores.map((s) => (
             <Card key={s.id} className="p-5 flex flex-col">
               <div className="flex items-start justify-between gap-2">

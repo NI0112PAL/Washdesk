@@ -337,13 +337,13 @@ export default function NewOrderPage() {
         <div className="mb-4 flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3"><Lock className="w-4 h-4" /> {t("shell.locked")}</div>
       )}
 
-      <div className="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 items-start">
         <div className="space-y-5 min-w-0">
           {/* Customer */}
           <Card>
             <CardHeader title={t("pos.customerLookup")} icon={<Search className="w-4 h-4" />} />
             <div className="p-5 space-y-4">
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative">
                   <Input
                     ref={phoneRef}
@@ -376,7 +376,7 @@ export default function NewOrderPage() {
               {isNew && (
                 <div className="p-4 bg-sky-50 border border-sky-200 rounded-xl space-y-3">
                   <div className="flex items-center gap-2 text-sm font-medium text-sky-800"><UserPlus className="w-4 h-4" /> {t("pos.newCustomerTitle")}</div>
-                  <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input placeholder={t("pos.customerNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} autoFocus aria-label={t("pos.customerNamePlaceholder")} />
                     <Input placeholder={t("pos.customerAddressPlaceholder")} value={address} onChange={(e) => setAddress(e.target.value)} aria-label={t("pos.customerAddressPlaceholder")} />
                   </div>
@@ -433,13 +433,15 @@ export default function NewOrderPage() {
 
       {/* Mobile bottom bar */}
       {cart.length > 0 && (
-        <div className="lg:hidden fixed inset-x-0 bottom-[68px] z-20 px-3">
+        <div className="lg:hidden fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 px-3">
           <button onClick={() => setSheet(true)} className="w-full h-14 rounded-2xl bg-primary text-white shadow-xl shadow-primary/30 flex items-center justify-between px-5 cursor-pointer">
-            <span className="font-semibold">{itemCount} {t("common.items")}</span>
-            <span className="font-bold flex items-center gap-2">{formatCurrency(total)} · {t("pos.review")}</span>
+            <span className="font-semibold whitespace-nowrap">{itemCount} {t("common.items")}</span>
+            <span className="font-bold flex items-center gap-2 whitespace-nowrap">{formatCurrency(total)} · {t("pos.review")}</span>
           </button>
         </div>
       )}
+      {/* keep the last cards clear of the floating review bar */}
+      {cart.length > 0 && <div className="h-20 lg:hidden" aria-hidden />}
       <div className="lg:hidden">
         <Modal open={sheet} onClose={() => setSheet(false)} title={t("pos.orderSummary")}>{cartPanel}</Modal>
       </div>
