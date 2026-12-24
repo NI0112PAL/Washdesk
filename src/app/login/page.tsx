@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import { ArrowRight, Check, Lock, Mail, ShieldCheck, Store, User as UserIcon } from "lucide-react";
+import { ArrowRight, Check, Lock, Mail, ShieldCheck, ShoppingBag, Store, User as UserIcon } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
@@ -22,6 +23,11 @@ const PERSONAS: { id: DemoPersona; icon: typeof Store; title: TranslationKey; de
   { id: "super_admin", icon: ShieldCheck, title: "nav.superAdmin", desc: "login.demoAdminDesc" },
   { id: "owner", icon: Store, title: "role.owner", desc: "login.demoOwnerDesc" },
 ];
+
+const DEMO_TILE =
+  "group flex items-center gap-2.5 h-11 px-3 rounded-xl border border-white/10 bg-white/[0.03] text-left hover:border-sky-400/50 hover:bg-sky-400/10 transition-colors cursor-pointer";
+const DEMO_TILE_ICON =
+  "w-7 h-7 rounded-lg bg-white/10 group-hover:bg-sky-400/15 text-slate-300 group-hover:text-sky-300 flex items-center justify-center shrink-0";
 
 const GOOGLE_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
@@ -584,19 +590,22 @@ export default function LoginPage() {
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2" title={t("login.demoStoreIntro")}>{t("login.tryDemo")}</p>
                   <div className="grid grid-cols-2 gap-2">
                     {PERSONAS.map((p) => (
-                      <button
-                        key={p.id}
-                        onClick={() => demo(p.id)}
-                        title={t(p.desc)}
-                        className="group flex items-center gap-2.5 h-11 px-3 rounded-xl border border-white/10 bg-white/[0.03] text-left hover:border-sky-400/50 hover:bg-sky-400/10 transition-colors cursor-pointer"
-                      >
-                        <span className="w-7 h-7 rounded-lg bg-white/10 group-hover:bg-sky-400/15 text-slate-300 group-hover:text-sky-300 flex items-center justify-center shrink-0">
+                      <button key={p.id} onClick={() => demo(p.id)} title={t(p.desc)} className={DEMO_TILE}>
+                        <span className={DEMO_TILE_ICON}>
                           <p.icon className="w-3.5 h-3.5" />
                         </span>
                         <span className="text-sm font-semibold text-white truncate">{t(p.title)}</span>
                         <span className="sr-only">: {t(p.desc)}</span>
                       </button>
                     ))}
+                    {/* Customer side: the public order page of the demo shop (no login, like a real customer). */}
+                    <Link href="/order/demo" title={t("login.demoCustomerDesc")} className={cn(DEMO_TILE, "col-span-2")}>
+                      <span className={DEMO_TILE_ICON}>
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="text-sm font-semibold text-white truncate">{t("common.customer")}</span>
+                      <span className="text-xs text-slate-400 truncate hidden sm:inline">· {t("login.demoCustomerDesc")}</span>
+                    </Link>
                   </div>
                 </div>
 

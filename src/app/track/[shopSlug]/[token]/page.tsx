@@ -4,8 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { DEMO_TRACKING_ORDERS, DEMO_TRACKING_STORE, isMongoConfigured } from "@/lib/demo-data";
-import { connectDB } from "@/lib/mongodb/connection";
-import { Store as StoreModel, Order as OrderModel, Customer as CustModel } from "@/lib/mongodb/models";
+import { findStoreBySlug } from "@/lib/data/public-store";
+import { Order as OrderModel, Customer as CustModel } from "@/lib/mongodb/models";
 import { formatCurrency, formatDate, generateOrderDisplay } from "@/lib/utils";
 import {
   translations,
@@ -50,7 +50,7 @@ export default async function TrackingPage({ params }: PageProps) {
 
   // No MongoDB, or no real shop with the "demo" slug: show the built-in sample.
   const storeDoc = isMongoConfigured()
-    ? await connectDB().then(() => StoreModel.findOne({ slug: shopSlug }).lean())
+    ? await findStoreBySlug(shopSlug) // null for "demo" when the database is down or slow
     : null;
 
   if (!storeDoc) {

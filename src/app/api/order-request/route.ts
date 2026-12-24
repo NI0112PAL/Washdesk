@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isMongoConfigured } from "@/lib/demo-data";
 import { addDemoRequest, listDemoRequests, quoteRequest, setDemoRequestStatus, validateRequest } from "@/lib/data/demo-requests";
-import { connectDB } from "@/lib/mongodb/connection";
-import { Store, OrderRequest, ServiceItem } from "@/lib/mongodb/models";
+import { findStoreBySlug } from "@/lib/data/public-store";
+import { OrderRequest, ServiceItem } from "@/lib/mongodb/models";
 import type { RequestStatus } from "@/lib/types/database";
 
 export async function POST(request: NextRequest) {
@@ -17,8 +17,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, id: req.id });
     }
 
-    await connectDB();
-    const store = await Store.findOne({ slug }).lean();
+    const store = await findStoreBySlug(slug); // null for "demo" when the database is down: handled below
     if (!store) {
       // Demo page (/order/demo) with no real "demo" shop in the DB: keep the request in memory, like demo mode.
       if (slug !== "demo") return NextResponse.json({ error: "Shop not found" }, { status: 404 });
@@ -52,13 +51,14 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// GET and PATCH serve the in-memory demo inbox: only orders placed on /order/demo, never a real shop's requests
+// (those are in MongoDB behind /api/data/requests). They stay on with MongoDB configured, because the demo
+// Store Admin (a browser-side demo with no server login) reads the demo shop's customer orders from here.
 export async function GET() {
-  if (isMongoConfigured()) return NextResponse.json({ error: "Not available" }, { status: 404 });
   return NextResponse.json({ requests: listDemoRequests() });
 }
 
 export async function PATCH(request: NextRequest) {
-  if (isMongoConfigured()) return NextResponse.json({ error: "Not available" }, { status: 404 });
   try {
     const { id, status, orderId } = await request.json();
     if (!["new", "converted", "dismissed"].includes(status)) throw new Error("Invalid status");

@@ -74,6 +74,7 @@ export const EXTRA = {
   "login.demoCashierDesc": ["Billing counter", "बिलिंग काउंटर", "બિલિંગ કાઉન્ટર"],
   "login.demoOperatorDesc": ["Wash floor staff", "वॉश फ्लोर स्टाफ", "વૉશ ફ્લોર સ્ટાફ"],
   "login.demoAdminDesc": ["Manage all businesses", "सभी बिज़नेस प्रबंधित करें", "બધા બિઝનેસ મેનેજ કરો"],
+  "login.demoCustomerDesc": ["What your customers see: order a pickup and track it", "आपके ग्राहक क्या देखते हैं: पिकअप ऑर्डर करें और ट्रैक करें", "તમારા ગ્રાહકો શું જુએ છે: પિકઅપ ઓર્ડર કરો અને ટ્રેક કરો"],
   "login.point1": ["Bill a customer in under 30 seconds", "30 सेकंड में ग्राहक का बिल बनाएँ", "30 સેકન્ડમાં ગ્રાહકનું બિલ બનાવો"],
   "login.point2": ["Many stores, one dashboard", "कई स्टोर, एक डैशबोर्ड", "ઘણા સ્ટોર, એક ડેશબોર્ડ"],
   "login.point3": ["Role-based access for your staff", "स्टाफ के लिए रोल-आधारित एक्सेस", "સ્ટાફ માટે રોલ-આધારિત એક્સેસ"],

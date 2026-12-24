@@ -183,6 +183,10 @@ body { background: var(--color-backdrop); color: #0f172a; }
 /* Surfaces and text that are not on a scale */
 :is(.bg-backdrop, .theme-dark) :is(.bg-white, .bg-white\/80, .bg-white\/90) { background-color: rgb(14 20 28 / 0.72); }
 :is(.bg-backdrop, .theme-dark) .text-navy:not([class*="bg-gold"]) { color: #f3f5f8; }
+/* Navy stays on solid gold, but bg-gold-soft is only a 14% gold tint here, so navy on it is unreadable: light gold.
+   The admin shell's button turns 60% light gold on hover, where navy reads well again. */
+:is(.bg-backdrop, .theme-dark) .text-navy.bg-gold-soft { color: var(--color-gold-light); }
+:is(.bg-backdrop, .theme-dark) .text-navy.bg-gold-soft.hover\:bg-gold-light\/60:hover { color: var(--color-navy); }
 :is(.bg-backdrop, .theme-dark) :is(.text-primary, .hover\:text-primary-dark:hover) { color: var(--color-primary-light); }
 :is(.bg-backdrop, .theme-dark) ::placeholder { color: #7d899b; }
 /* Coloured text at 500/600 is too dim on near-black: lift it to 400 (backgrounds keep their shade). */
