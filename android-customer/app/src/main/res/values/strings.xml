@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WashDesk Laundry</string>
+    <string name="bar_title" translatable="false">WashDesk</string>
+    <string name="change_shop">Change shop</string>
+    <string name="setup_title">Your laundry, on your phone</string>
+    <string name="setup_desc">Order a pickup, see when your clothes are ready and order again in one tap.</string>
+    <string name="setup_label">Shop link or code</string>
+    <string name="setup_hint" translatable="false">https://…/order/your-shop</string>
+    <string name="setup_help">Paste the link your laundry sent you on WhatsApp. The shop code is the last part of that link.</string>
+    <string name="setup_open">Open my shop</string>
+    <string name="setup_demo">See a demo shop</string>
+    <string name="setup_checking">Finding your shop…</string>
+    <string name="err_input">Paste the shop link, or type the shop code.</string>
+    <string name="err_not_found">We could not find this shop. Please check the link or code.</string>
+    <string name="err_network">No connection. Check your internet and try again.</string>
+    <string name="offline_title">Could not load</string>
+    <string name="retry">Try again</string>
+    <string name="no_app">No app on this phone can open this.</string>
+    <string name="pay_with">Pay with</string>
+    <string name="add_photo">Add photo</string>
+</resources>

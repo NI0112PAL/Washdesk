@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Banknote, CheckCircle, MessageCircle, Printer, Sparkles, Truck } from "lucide-react";
+import { Banknote, Camera, CheckCircle, MessageCircle, Printer, Sparkles, Truck } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
@@ -163,9 +163,18 @@ export function OrderActions({ order, onChanged, size = "sm", className }: { ord
   const [payOpen, setPayOpen] = useState(false);
   const [deliverAfterPay, setDeliverAfterPay] = useState(false);
   const [warn, setWarn] = useState(false);
+  const [photoWarn, setPhotoWarn] = useState(false);
 
   const next = NEXT[order.order_status];
   const canStatus = can("orders.updateStatus", order.shop_id) && !locked;
+  // Pick & drop clothes go to someone's door: remind staff to photograph them first.
+  const needsPhoto = next === "Delivered" && order.pickup === true && !order.drop_photos;
+
+  function proceed() {
+    if (next === "Delivered" && order.balance_amount > 0) setWarn(true);
+    else void advance(order);
+  }
+
   const canPay = can("payments.record", order.shop_id) && !locked && order.balance_amount > 0;
 
   return (
@@ -174,10 +183,7 @@ export function OrderActions({ order, onChanged, size = "sm", className }: { ord
         <Button
           size={size}
           className={order.order_status === "Processing" ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20" : ""}
-          onClick={() => {
-            if (next === "Delivered" && order.balance_amount > 0) setWarn(true);
-            else advance(order);
-          }}
+          onClick={() => (needsPhoto ? setPhotoWarn(true) : proceed())}
         >
           {ICON[order.order_status]} {t(LABEL[order.order_status])}
         </Button>
@@ -197,6 +203,24 @@ export function OrderActions({ order, onChanged, size = "sm", className }: { ord
       {payOpen && (
         <PaymentModal order={order} open onClose={() => setPayOpen(false)} onDone={onChanged} deliverAfter={deliverAfterPay} />
       )}
+
+      <Modal
+        open={photoWarn}
+        onClose={() => setPhotoWarn(false)}
+        title={t("photo.missingTitle")}
+        className="sm:max-w-md"
+        footer={
+          <>
+            <Button variant="outline" className="flex-1" onClick={() => { setPhotoWarn(false); proceed(); }}>{t("orders.deliverAnyway")}</Button>
+            {/* a full page load, so it also scrolls when this order is already open */}
+            <a href={`/orders/${order.id}#photos`} className="flex-1" onClick={() => { setPhotoWarn(false); document.getElementById("photos")?.scrollIntoView({ block: "center" }); }}>
+              <Button className="w-full"><Camera className="w-4 h-4" /> {t("photo.add")}</Button>
+            </a>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-600">{t("photo.missingMsg")}</p>
+      </Modal>
 
       <Modal
         open={warn}

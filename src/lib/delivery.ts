@@ -118,7 +118,7 @@ export function storeLocation(s: { lat?: unknown; lng?: unknown } | null | undef
   return isLatLng(p) ? p : null;
 }
 
-/** Order document (Mongo lean or demo) -> the pick & drop fields the UI reads. Older orders have none. */
+/** Order document (Mongo lean or demo) -> the pick & drop and discount fields the UI reads. Older orders have none. */
 export function orderDeliveryOut(o: Record<string, unknown>) {
   return {
     pickup: o.pickup === true,
@@ -126,6 +126,8 @@ export function orderDeliveryOut(o: Record<string, unknown>) {
     distance_km: typeof o.distance_km === "number" ? o.distance_km : null,
     delivery_fee: typeof o.delivery_fee === "number" ? o.delivery_fee : 0,
     express_fee: typeof o.express_fee === "number" ? o.express_fee : 0,
+    discount: typeof o.discount === "number" ? o.discount : 0,
+    drop_photos: typeof o.drop_photos === "number" ? o.drop_photos : 0,
   };
 }
 
@@ -140,15 +142,17 @@ export function requestDeliveryOut(r: Record<string, unknown>) {
   };
 }
 
-/** Bill breakdown for an order: clothes + delivery + fast = total_amount. */
-export function orderCharges(o: { total_amount: number; pickup?: boolean; express?: boolean; distance_km?: number | null; delivery_fee?: number; express_fee?: number }) {
+/** Bill breakdown for an order: clothes + delivery + fast - discount = total_amount. */
+export function orderCharges(o: { total_amount: number; pickup?: boolean; express?: boolean; distance_km?: number | null; delivery_fee?: number; express_fee?: number; discount?: number }) {
   const delivery = o.delivery_fee ?? 0;
   const express = o.express_fee ?? 0;
+  const discount = o.discount ?? 0;
   return {
     /** Order has pick & drop lines to show. */
     show: o.pickup === true || delivery > 0 || express > 0,
     fast: o.express === true,
-    clothes: o.total_amount - delivery - express,
+    clothes: o.total_amount - delivery - express + discount,
+    discount,
     delivery,
     express,
     km: typeof o.distance_km === "number" ? o.distance_km : null,

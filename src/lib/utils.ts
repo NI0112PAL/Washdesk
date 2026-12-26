@@ -23,6 +23,7 @@ export function formatDate(date: string | Date): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Kolkata", // the server runs in UTC: without this customers see the wrong time or day
   }).format(new Date(date));
 }
 
@@ -30,6 +31,7 @@ export function formatDateShort(date: string | Date): string {
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
+    timeZone: "Asia/Kolkata",
   }).format(new Date(date));
 }
 
@@ -102,7 +104,8 @@ export function getDefaultDeliveryDate(): Date {
 
 export function getWhatsAppUrl(phone: string, message: string): string {
   const cleanPhone = phone.replace(/\D/g, "");
-  const fullPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
+  // By length, not by prefix: 10-digit mobiles can themselves start with 91.
+  const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
 }
 

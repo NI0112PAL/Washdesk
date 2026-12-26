@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
           body: JSON.stringify({
             apiKey: store.whatsapp_api_key,
             campaignName: `washdesk_${type}`,
-            destination: typedCustomer.phone.startsWith("91") ? typedCustomer.phone : `91${typedCustomer.phone}`,
+            destination: typedCustomer.phone.length === 10 ? `91${typedCustomer.phone}` : typedCustomer.phone,
             userName: typedCustomer.name,
             templateParams: [typedCustomer.name, String(typedOrder.order_number), formatCurrency(typedOrder.total_amount), formatCurrency(typedOrder.advance_paid), trackingUrl],
           }),

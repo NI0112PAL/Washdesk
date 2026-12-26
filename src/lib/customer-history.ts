@@ -4,7 +4,7 @@ import type { ServiceType } from "@/lib/types/database";
 /**
  * "Your orders" for the customer app, kept on the customer's own phone (localStorage). There are no customer
  * accounts, so this is what lets a returning customer re-order in two taps and see where their clothes are.
- *  - "request": an order the customer sent from /order/<slug> (what they asked for, so it can be repeated)
+ *  - "request": an order the customer sent from /order/<slug> (tracked live, and can be repeated)
  *  - "track":   a tracking link they opened from the shop's WhatsApp message (status is fetched live)
  */
 export interface SavedLine {
@@ -14,7 +14,7 @@ export interface SavedLine {
   qty: number;
   price: number;
 }
-export type SavedRequest = { kind: "request"; id: string; slug: string; at: string; lines: SavedLine[]; total: number; pickup: boolean; express?: boolean };
+export type SavedRequest = { kind: "request"; id: string; slug: string; at: string; lines: SavedLine[]; total: number; pickup: boolean; express?: boolean; /** tracking link, once the shop has the order */ token?: string };
 export type SavedTracking = { kind: "track"; slug: string; token: string; shop: string; orderNumber: number; status: string; at: string };
 export type SavedOrder = SavedRequest | SavedTracking;
 
@@ -69,6 +69,11 @@ export function newRequestId(): string {
 
 export function saveRequest(order: SavedRequest) {
   write([order, ...read()]);
+}
+
+/** The shop has the order: from now on it can be tracked. */
+export function setRequestToken(id: string, token: string) {
+  write(read().map((x) => (x.kind === "request" && x.id === id ? { ...x, token } : x)));
 }
 
 /** Opening the same tracking link again moves it to the top and refreshes its status. */

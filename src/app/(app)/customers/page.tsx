@@ -7,7 +7,8 @@ import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Avatar, Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { NoAccess } from "@/components/ui/no-access";
-import { formatCurrency, formatDate, getWhatsAppUrl } from "@/lib/utils";
+import { BirthdayTag } from "@/components/customers/birthdays";
+import { formatCurrency, formatDate, formatDateShort, getWhatsAppUrl } from "@/lib/utils";
 import type { CustomerSummary } from "@/lib/data/types";
 
 const PAGE = 20;
@@ -64,8 +65,8 @@ export default function CustomersPage() {
                 <div className="flex items-center gap-3 sm:gap-4">
                   <Avatar name={r.customer.name} />
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 truncate">{r.customer.name}</p>
-                    <p className="text-xs text-slate-500 truncate">{r.customer.phone}{r.customer.address ? ` · ${r.customer.address}` : ""}</p>
+                    <p className="font-semibold text-slate-900 flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="truncate">{r.customer.name}</span> <BirthdayTag dob={r.customer.dob} /></p>
+                    <p className="text-xs text-slate-500 truncate">{r.customer.phone}{r.customer.dob ? ` · 🎂 ${formatDateShort(r.customer.dob)}` : ""}{r.customer.address ? ` · ${r.customer.address}` : ""}</p>
                   </div>
                   <div className="hidden sm:block text-right text-xs text-slate-500 w-28">
                     <p><span className="font-semibold text-slate-800">{r.orders_count}</span> {t("orders.title").toLowerCase()}</p>

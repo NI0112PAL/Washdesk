@@ -3,20 +3,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { cookies } from "next/headers";
-import { DEMO_TRACKING_ORDERS, DEMO_TRACKING_STORE, isMongoConfigured } from "@/lib/demo-data";
-import { findStoreBySlug } from "@/lib/data/public-store";
-import { Order as OrderModel, Customer as CustModel } from "@/lib/mongodb/models";
-import { formatCurrency, formatDate, generateOrderDisplay } from "@/lib/utils";
+import { loadTracked, type PendingOrder } from "@/lib/data/tracking";
+import { photosOf } from "@/lib/photos";
+import { cn, formatCurrency, formatDate, formatDateShort, generateOrderDisplay } from "@/lib/utils";
 import {
   translations,
   ITEM_NAME_TRANSLATIONS,
   type Locale,
   type TranslationKey,
 } from "@/lib/i18n/translations";
-import type { Order, Shop, OrderItem } from "@/lib/types/database";
+import type { OrderItem, OrderPhoto, Store } from "@/lib/types/database";
+import { PhotoGrid } from "@/components/ui/photos";
+import { LiveRefresh } from "./live-refresh";
 import { TrackingClient, TrackingLanguageBar } from "./tracking-client";
 import { RememberOrder } from "@/components/customer/remember-order";
-import { fill, orderCharges, orderDeliveryOut } from "@/lib/delivery";
+import { fill, orderCharges } from "@/lib/delivery";
 
 interface PageProps {
   params: Promise<{ shopSlug: string; token: string }>;
@@ -45,44 +46,7 @@ export default async function TrackingPage({ params }: PageProps) {
   const tServiceType = (st: string) =>
     t(`serviceType.${st}` as TranslationKey);
 
-  let shop: Shop | null = null;
-  let order: Order | null = null;
-
-  // No MongoDB, or no real shop with the "demo" slug: show the built-in sample.
-  const storeDoc = isMongoConfigured()
-    ? await findStoreBySlug(shopSlug) // null for "demo" when the database is down or slow
-    : null;
-
-  if (!storeDoc) {
-    if (shopSlug === "demo") {
-      shop = DEMO_TRACKING_STORE;
-      order =
-        DEMO_TRACKING_ORDERS.find((o) => String(o.order_number) === token) ||
-        DEMO_TRACKING_ORDERS[0];
-    }
-  } else {
-    shop = {
-      id: String(storeDoc._id), org_id: String(storeDoc.org_id), code: storeDoc.code,
-      name: storeDoc.name, slug: storeDoc.slug, logo_url: storeDoc.logo_url,
-      phone: storeDoc.phone, address: storeDoc.address, upi_id: storeDoc.upi_id,
-      whatsapp_enabled: storeDoc.whatsapp_enabled, whatsapp_provider: storeDoc.whatsapp_provider,
-      created_at: storeDoc.created_at instanceof Date ? storeDoc.created_at.toISOString() : String(storeDoc.created_at),
-    };
-    const orderDoc = await OrderModel.findOne({ shop_id: storeDoc._id, public_token: token }).lean();
-    if (orderDoc) {
-      const custDoc = await CustModel.findById(orderDoc.customer_id).lean();
-      order = {
-        id: String(orderDoc._id), shop_id: String(orderDoc.shop_id), order_number: orderDoc.order_number,
-        public_token: orderDoc.public_token, customer_id: String(orderDoc.customer_id),
-        items: orderDoc.items, total_amount: orderDoc.total_amount, advance_paid: orderDoc.advance_paid,
-        balance_amount: orderDoc.balance_amount, payment_status: orderDoc.payment_status,
-        order_status: orderDoc.order_status, delivery_date: orderDoc.delivery_date,
-        ...orderDeliveryOut(orderDoc),
-        created_at: orderDoc.created_at instanceof Date ? orderDoc.created_at.toISOString() : String(orderDoc.created_at),
-        customer: custDoc ? { id: String(custDoc._id), org_id: String(custDoc.org_id), shop_id: String(custDoc.shop_id), phone: custDoc.phone, name: custDoc.name, address: custDoc.address || "" } : undefined,
-      };
-    }
-  }
+  const { shop, order, pending, photos } = await loadTracked(shopSlug, token);
 
   if (!shop) {
     return (
@@ -94,6 +58,8 @@ export default async function TrackingPage({ params }: PageProps) {
       </div>
     );
   }
+
+  if (pending) return <PendingView shop={shop} pending={pending} photos={photos} t={t} tItem={tItem} />;
 
   if (!order) {
     return (
@@ -117,16 +83,8 @@ export default async function TrackingPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-backdrop">
-      <div className="bg-navy text-white py-6 px-4 border-b-4 border-gold">
-        <div className="max-w-lg mx-auto text-center">
-          <TrackingLanguageBar />
-          {shop.logo_url && (
-            <Image src={shop.logo_url} alt={shop.name} width={160} height={40} className="h-10 w-auto mx-auto mb-3" />
-          )}
-          <h1 className="text-lg font-semibold">{shop.name}</h1>
-          <p className="text-sm text-white/50">{shop.address}</p>
-        </div>
-      </div>
+      <LiveRefresh />
+      <ShopHeader shop={shop} />
 
       <div className="max-w-lg mx-auto -mt-4 px-4 pb-8 space-y-4">
         <div className="glass rounded-2xl border overflow-hidden">
@@ -200,7 +158,7 @@ export default async function TrackingPage({ params }: PageProps) {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">{t("track.expectedDelivery")}</span>
-              <span>{formatDate(order.delivery_date)}</span>
+              <span className="font-bold">{formatDate(order.delivery_date)}</span>
             </div>
           </div>
 
@@ -228,13 +186,17 @@ export default async function TrackingPage({ params }: PageProps) {
             </div>
           </div>
 
+          <Photos photos={photos} t={t} />
+
           <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 space-y-2">
+            {(charges.show || charges.discount > 0) && (
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500">{t("dl.clothes")}</span>
+                <span>{formatCurrency(charges.clothes)}</span>
+              </div>
+            )}
             {charges.show && (
               <>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">{t("dl.clothes")}</span>
-                  <span>{formatCurrency(charges.clothes)}</span>
-                </div>
                 <div className="flex justify-between gap-3 text-sm">
                   <span className="text-slate-500">{t("dl.charge")}{charges.km !== null ? ` · ${fill(t("dl.away"), { km: charges.km })}` : ""}</span>
                   <span className={charges.delivery === 0 ? "text-emerald-600 font-semibold" : ""}>{charges.delivery === 0 ? t("dl.free") : formatCurrency(charges.delivery)}</span>
@@ -246,6 +208,12 @@ export default async function TrackingPage({ params }: PageProps) {
                   </div>
                 )}
               </>
+            )}
+            {charges.discount > 0 && (
+              <div className="flex justify-between text-sm text-emerald-600 font-semibold">
+                <span>{t("pos.discount")}</span>
+                <span>− {formatCurrency(charges.discount)}</span>
+              </div>
             )}
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">{t("common.total")}</span>
@@ -295,6 +263,102 @@ export default async function TrackingPage({ params }: PageProps) {
             {t("common.poweredBy")}
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+type T = (key: TranslationKey) => string;
+
+function ShopHeader({ shop }: { shop: Store }) {
+  return (
+    <div className="bg-navy text-white py-6 px-4 border-b-4 border-gold">
+      <div className="max-w-lg mx-auto text-center">
+        <TrackingLanguageBar />
+        {shop.logo_url && (
+          <Image src={shop.logo_url} alt={shop.name} width={160} height={40} className="h-10 w-auto mx-auto mb-3" />
+        )}
+        <h1 className="text-lg font-semibold">{shop.name}</h1>
+        <p className="text-sm text-white/50">{shop.address}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Photos of the clothes, so the customer can check the same items came back. */
+function Photos({ photos, t }: { photos: OrderPhoto[]; t: T }) {
+  const stages = (["customer", "pickup", "drop"] as const)
+    .map((stage) => ({ stage, list: photosOf(photos, stage) }))
+    .filter((s) => s.list.length > 0);
+  if (stages.length === 0) return null;
+  return (
+    <div className="px-6 py-4 border-t border-slate-100 space-y-3">
+      {stages.map((s) => (
+        <div key={s.stage}>
+          <h3 className="text-sm font-semibold text-navy mb-2">{t(`photo.${s.stage}`)}</h3>
+          <PhotoGrid photos={s.list} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The customer has sent the order; the shop has not made the bill yet (or has declined it). */
+function PendingView({ shop, pending, photos, t, tItem }: { shop: Store; pending: PendingOrder; photos: OrderPhoto[]; t: T; tItem: (name: string) => string }) {
+  const declined = pending.status === "dismissed";
+  const total = pending.est_total + (pending.delivery_fee ?? 0) + (pending.express_fee ?? 0);
+  return (
+    <div className="min-h-screen bg-backdrop">
+      <LiveRefresh />
+      <ShopHeader shop={shop} />
+      <div className="max-w-lg mx-auto -mt-4 px-4 pb-8 space-y-4">
+        <div className="glass rounded-2xl border overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 text-center">
+            <span className={cn("inline-block px-3 py-1 text-sm font-semibold rounded-full", declined ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800")}>
+              {t(declined ? "status.Declined" : "status.Requested")}
+            </span>
+            <p className="mt-3 text-base text-slate-700">{t(declined ? "track.declinedDesc" : "track.waitingDesc")}</p>
+          </div>
+          <div className="px-6 py-4 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-500">{t("common.customer")}</span>
+              <span className="font-medium">{pending.name}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">{t("co.sentOn")}</span>
+              <span>{formatDate(pending.created_at)}</span>
+            </div>
+            {pending.wanted_date && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">{t("track.wantedDate")}</span>
+                <span className="font-bold">{formatDateShort(pending.wanted_date)}</span>
+              </div>
+            )}
+          </div>
+          <div className="px-6 py-3 border-t border-slate-100">
+            <h3 className="text-sm font-semibold text-navy mb-2">{t("track.itemsTitle")}</h3>
+            {pending.items.map((item, i) => (
+              <div key={i} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0 text-sm">
+                <span className="font-medium">{item.qty} × {tItem(item.item_name)}</span>
+                <span className="font-semibold">{formatCurrency(item.price * item.qty)}</span>
+              </div>
+            ))}
+          </div>
+          <Photos photos={photos} t={t} />
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between text-sm font-bold">
+            <span>{t("co.estTotal")}</span>
+            <span>{formatCurrency(total)}</span>
+          </div>
+        </div>
+
+        {shop.phone && (
+          <a href={`tel:+91${shop.phone.replace(/\D/g, "").slice(-10)}`} className="block text-center rounded-2xl bg-navy text-white text-lg font-bold py-4 active:scale-[0.99]">
+            {t("co.call")}
+          </a>
+        )}
+        <Link href={`/order/${encodeURIComponent(shop.slug)}`} className="block text-center rounded-2xl bg-primary text-white text-lg font-bold py-4 active:scale-[0.99]">
+          {t("co.orderMore")}
+        </Link>
       </div>
     </div>
   );

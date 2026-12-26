@@ -1,14 +1,23 @@
 import { DEMO_PUBLIC_SERVICES, DEMO_TRACKING_STORE } from "@/lib/demo-data";
-import { deliverySettings, distanceKm, isLatLng, quoteDelivery, storeLocation, type LatLng } from "@/lib/delivery";
-import type { OrderRequest, RequestStatus } from "@/lib/types/database";
+import crypto from "crypto";
+import { cleanDob, cleanWantedDate } from "@/lib/dates";
+import { deliverySettings, distanceKm, isLatLng, orderDeliveryOut, quoteDelivery, storeLocation, type LatLng } from "@/lib/delivery";
+import { MAX_CUSTOMER_PHOTOS, photoUrl, readJpeg } from "@/lib/photos";
+import { ORDER_STATUSES, type Order, type OrderPhoto, type OrderRequest, type RequestStatus } from "@/lib/types/database";
 
 /**
  * Demo mode only (no MongoDB configured). The demo database lives in the owner's browser (localStorage),
  * but a customer opens the order page on a *different* phone, so requests need a tiny server-side
  * inbox. Kept in memory: it resets when the server restarts. Real mode uses the order_requests table.
  */
-const g = globalThis as unknown as { __washdeskDemoRequests?: OrderRequest[] };
-const store = (): OrderRequest[] => (g.__washdeskDemoRequests ??= []);
+type DemoRequest = OrderRequest & { order?: Order };
+const g = globalThis as unknown as { __washdeskDemoRequests?: DemoRequest[]; __washdeskDemoPhotos?: Map<string, Buffer> };
+const store = (): DemoRequest[] => (g.__washdeskDemoRequests ??= []);
+const demoPhotos = (): Map<string, Buffer> => (g.__washdeskDemoPhotos ??= new Map());
+const MAX_DEMO_PHOTOS = 40;
+
+/** Unguessable part of a tracking link. */
+export const newTrackingToken = () => crypto.randomBytes(16).toString("hex");
 
 export const DEMO_SHOP_ID = "demo-store-1";
 
@@ -22,6 +31,9 @@ export interface NewRequestInput {
   location: LatLng | null;
   note: string;
   items: { service_id: string; qty: number }[];
+  dob: string | null;
+  wanted_date: string | null;
+  photos: Buffer[];
 }
 
 /** Server-side pick & drop charge for a customer request: distance from the shop's saved location, never the browser's own km. */
@@ -59,7 +71,12 @@ export function validateRequest(b: unknown): NewRequestInput {
   const pickup = x.pickup !== false;
   const loc = x.location as Record<string, unknown> | null | undefined;
   const location = loc && isLatLng({ lat: Number(loc.lat), lng: Number(loc.lng) }) ? { lat: Number(loc.lat), lng: Number(loc.lng) } : null;
-  return { name, phone, address, pickup, express: pickup && x.express === true, location: pickup ? location : null, note, items };
+  const photos = Array.isArray(x.photos) ? x.photos : [];
+  if (photos.length > MAX_CUSTOMER_PHOTOS) throw new Error("Too many photos");
+  return {
+    name, phone, address, pickup, express: pickup && x.express === true, location: pickup ? location : null, note, items,
+    dob: cleanDob(x.dob), wanted_date: cleanWantedDate(x.wanted_date), photos: photos.map(readJpeg),
+  };
 }
 
 export function addDemoRequest(input: NewRequestInput): OrderRequest {
@@ -69,7 +86,17 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
     return { service_id: svc.id, item_name: svc.item_name, service_type: svc.service_type, qty: i.qty, price: svc.price };
   });
   const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
-  const req: OrderRequest = {
+  const now = new Date().toISOString();
+  const photos = input.photos.map((data): OrderPhoto => {
+    const id = `demo-${newTrackingToken()}`;
+    demoPhotos().set(id, data);
+    return { id, stage: "customer", url: photoUrl(id), created_at: now };
+  });
+  for (const old of demoPhotos().keys()) {
+    if (demoPhotos().size <= MAX_DEMO_PHOTOS) break;
+    demoPhotos().delete(old);
+  }
+  const req: DemoRequest = {
     id: `req-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     shop_id: DEMO_SHOP_ID,
     name: input.name,
@@ -81,7 +108,11 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
     est_total: subtotal,
     status: "new",
     order_id: null,
-    created_at: new Date().toISOString(),
+    created_at: now,
+    public_token: newTrackingToken(),
+    dob: input.dob,
+    wanted_date: input.wanted_date,
+    photos,
     ...quoteRequest(DEMO_TRACKING_STORE, input, subtotal),
   };
   store().unshift(req);
@@ -91,9 +122,40 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
 
 export const listDemoRequests = (): OrderRequest[] => store();
 
-export function setDemoRequestStatus(id: string, status: RequestStatus, orderId?: string) {
+
+export const getDemoPhoto = (id: string): Buffer | null => demoPhotos().get(id) ?? null;
+
+export function setDemoRequestStatus(id: string, status: RequestStatus, orderId?: string, order?: unknown) {
   const r = store().find((x) => x.id === id);
   if (!r) throw new Error("Request not found");
+  if (order) r.order = cleanDemoOrder(order, r);
   r.status = status;
   r.order_id = orderId ?? null;
+}
+
+/** Demo orders live in the shop's browser; it sends a copy here so the customer's tracking link stays live. */
+function cleanDemoOrder(v: unknown, r: DemoRequest): Order {
+  const x = v as Record<string, unknown>;
+  const num = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
+  const text = (t: unknown) => String(t ?? "").slice(0, 80);
+  const date = (d: unknown) => new Date(String(d)).toISOString(); // throws on nonsense
+  const status = ORDER_STATUSES.find((s) => s === x.order_status);
+  if (!status) throw new Error("Invalid order");
+  const total = num(x.total_amount), paid = num(x.advance_paid);
+  return {
+    id: text(x.id), shop_id: DEMO_SHOP_ID, order_number: num(x.order_number), customer_id: "",
+    items: (Array.isArray(x.items) ? x.items : []).slice(0, 40).map((i) => ({ item_name: text(i?.item_name), service_type: text(i?.service_type) as Order["items"][number]["service_type"], qty: num(i?.qty), price: num(i?.price) })),
+    total_amount: total, advance_paid: paid, balance_amount: Math.max(0, total - paid),
+    payment_status: paid >= total ? "Paid" : paid > 0 ? "Partial" : "Unpaid",
+    order_status: status, delivery_date: date(x.delivery_date), created_at: date(x.created_at),
+    ...orderDeliveryOut(x),
+    customer: { id: "", org_id: "", shop_id: DEMO_SHOP_ID, phone: "", name: r.name, address: "" },
+  };
+}
+
+export function findDemoTracking(token: string) {
+  const r = store().find((x) => x.public_token === token);
+  if (!r) return null;
+  const { order, photos, ...pending } = r;
+  return { order: order ?? null, pending: order ? null : pending, photos: photos ?? [] };
 }

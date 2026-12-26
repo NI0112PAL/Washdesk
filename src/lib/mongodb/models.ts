@@ -171,6 +171,7 @@ export interface ICustomer extends Document {
   phone: string;
   name: string;
   address: string;
+  dob: string | null;
 }
 
 const CustomerSchema = new Schema<ICustomer>({
@@ -179,6 +180,7 @@ const CustomerSchema = new Schema<ICustomer>({
   phone: { type: String, required: true },
   name: { type: String, required: true },
   address: { type: String, default: "" },
+  dob: { type: String, default: null }, // "YYYY-MM-DD", for birthday offers
 });
 
 // ---------- Order ----------
@@ -200,6 +202,8 @@ export interface IOrder extends Document {
   distance_km: number | null;
   delivery_fee: number;
   express_fee: number;
+  discount: number;
+  drop_photos: number;
   created_at: Date;
 }
 
@@ -223,14 +227,17 @@ const OrderSchema = new Schema<IOrder>({
   payment_status: { type: String, enum: ["Unpaid", "Partial", "Paid"], default: "Unpaid" },
   order_status: { type: String, enum: ["Received", "Processing", "Ready", "Delivered"], default: "Received" },
   delivery_date: { type: String, required: true },
-  // Home pick & drop. total_amount already includes delivery_fee + express_fee.
+  // Home pick & drop. total_amount = items + delivery_fee + express_fee - discount.
   pickup: { type: Boolean, default: false },
   express: { type: Boolean, default: false },
   distance_km: { type: Number, default: null },
   delivery_fee: { type: Number, default: 0 },
   express_fee: { type: Number, default: 0 },
+  discount: { type: Number, default: 0 },
+  drop_photos: { type: Number, default: 0 }, // how many "returned" photos exist, so lists can remind staff
   created_at: { type: Date, default: Date.now },
 });
+OrderSchema.index({ public_token: 1 });
 
 // ---------- Payment ----------
 export interface IPayment extends Document {
@@ -288,6 +295,9 @@ export interface IOrderRequest extends Document {
   distance_km: number | null;
   delivery_fee: number | null;
   express_fee: number;
+  public_token: string | null;
+  dob: string | null;
+  wanted_date: string | null;
   created_at: Date;
 }
 
@@ -315,6 +325,33 @@ const OrderRequestSchema = new Schema<IOrderRequest>({
   distance_km: { type: Number, default: null },
   delivery_fee: { type: Number, default: null }, // null = shop confirms the charge
   express_fee: { type: Number, default: 0 },
+  // The customer's tracking link. The order made from this request keeps the same token. Older requests have none.
+  public_token: { type: String, default: null },
+  dob: { type: String, default: null },
+  wanted_date: { type: String, default: null }, // "YYYY-MM-DD" the customer asked for
+  created_at: { type: Date, default: Date.now },
+});
+OrderRequestSchema.index({ public_token: 1 });
+
+// ---------- OrderPhoto (proof of which clothes were taken and returned) ----------
+export interface IOrderPhoto extends Document {
+  _id: mongoose.Types.ObjectId;
+  shop_id: mongoose.Types.ObjectId;
+  order_id: mongoose.Types.ObjectId | null;
+  request_id: mongoose.Types.ObjectId | null;
+  stage: "customer" | "pickup" | "drop";
+  data: Buffer;
+  created_by: string | null;
+  created_at: Date;
+}
+
+const OrderPhotoSchema = new Schema<IOrderPhoto>({
+  shop_id: { type: Schema.Types.ObjectId, ref: "Store", required: true },
+  order_id: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
+  request_id: { type: Schema.Types.ObjectId, ref: "OrderRequest", default: null, index: true },
+  stage: { type: String, enum: ["customer", "pickup", "drop"], required: true },
+  data: { type: Buffer, required: true }, // small JPEG
+  created_by: { type: String, default: null },
   created_at: { type: Date, default: Date.now },
 });
 
@@ -342,4 +379,5 @@ export const Order = mongoose.models.Order || mongoose.model<IOrder>("Order", Or
 export const Payment = mongoose.models.Payment || mongoose.model<IPayment>("Payment", PaymentSchema);
 export const OrderEvent = mongoose.models.OrderEvent || mongoose.model<IOrderEvent>("OrderEvent", OrderEventSchema);
 export const OrderRequest = mongoose.models.OrderRequest || mongoose.model<IOrderRequest>("OrderRequest", OrderRequestSchema);
+export const OrderPhoto = mongoose.models.OrderPhoto || mongoose.model<IOrderPhoto>("OrderPhoto", OrderPhotoSchema);
 export const Counter = mongoose.models.Counter || mongoose.model<ICounter>("Counter", CounterSchema);

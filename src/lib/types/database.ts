@@ -106,7 +106,12 @@ export type Customer = {
   phone: string;
   name: string;
   address: string;
+  /** "YYYY-MM-DD" */
+  dob?: string | null;
 };
+
+/** "customer" = sent with the request, "pickup" = when the shop took the clothes, "drop" = when it returned them. */
+export type OrderPhoto = { id: string; stage: "customer" | "pickup" | "drop"; url: string; created_at: string };
 
 export type Order = {
   id: string;
@@ -123,15 +128,20 @@ export type Order = {
   delivery_date: string;
   created_at: string;
   customer?: Customer;
+  /** Demo mode only: the customer request this order came from. */
+  request_id?: string | null;
 } & OrderDelivery;
 
-/** Home pick & drop on an order. total_amount = items + delivery_fee + express_fee. Missing on older orders. */
+/** Extras on an order. total_amount = items + delivery_fee + express_fee - discount. Missing on older orders. */
 export type OrderDelivery = {
   pickup?: boolean;
   express?: boolean;
   distance_km?: number | null;
   delivery_fee?: number;
   express_fee?: number;
+  discount?: number;
+  /** Number of "returned" photos. */
+  drop_photos?: number;
 };
 
 export type Payment = {
@@ -151,22 +161,6 @@ export type OrderEvent = {
   to_status: OrderStatus;
   changed_by: string | null;
   created_at: string;
-};
-
-export type TrackingPayload = {
-  shop: Pick<Store, "name" | "slug" | "logo_url" | "address" | "upi_id">;
-  order: {
-    order_number: number;
-    items: OrderItem[];
-    total_amount: number;
-    advance_paid: number;
-    balance_amount: number;
-    payment_status: PaymentStatus;
-    order_status: OrderStatus;
-    delivery_date: string;
-    created_at: string;
-    customer_name: string;
-  } | null;
 };
 
 export type RequestStatus = "new" | "converted" | "dismissed";
@@ -193,6 +187,11 @@ export type OrderRequest = {
   /** null = distance unknown or too far: the shop confirms the charge. */
   delivery_fee?: number | null;
   express_fee?: number;
+  public_token?: string | null;
+  dob?: string | null;
+  /** Delivery date the customer asked for, "YYYY-MM-DD". */
+  wanted_date?: string | null;
+  photos?: OrderPhoto[];
 };
 
 /** What the public customer order page may know about a store (see get_public_store). */

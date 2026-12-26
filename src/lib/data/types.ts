@@ -4,6 +4,7 @@ import type {
   Membership,
   Order,
   OrderEvent,
+  OrderPhoto,
   OrderStatus,
   Organization,
   OrderRequest,
@@ -59,6 +60,18 @@ export interface CreateOrderInput {
   pickup?: boolean;
   express?: boolean;
   distanceKm?: number | null;
+  /** Money off the whole bill (₹). */
+  discount?: number;
+  /** Customer's date of birth, "YYYY-MM-DD"; saved on the customer when given. */
+  dob?: string | null;
+  /** The customer request this order is made from: marks it done and keeps its tracking link and photos. */
+  requestId?: string;
+}
+
+export interface Birthday {
+  customer: Customer;
+  /** 0 = today */
+  in_days: number;
 }
 
 export interface OrderDetail {
@@ -66,6 +79,7 @@ export interface OrderDetail {
   store: Store;
   payments: Payment[];
   events: OrderEvent[];
+  photos: OrderPhoto[];
 }
 
 export interface DashboardStats {
@@ -149,12 +163,18 @@ export interface Repo {
   findCustomer(orgId: string, phone: string): Promise<Customer | null>;
   listCustomers(orgId: string, search: string, limit: number, offset: number): Promise<{ rows: CustomerSummary[]; total: number }>;
 
+  /** Birthdays today and in the coming week, soonest first. */
+  listBirthdays(orgId: string): Promise<Birthday[]>;
+
   // orders
   listOrders(q: OrderQuery): Promise<OrderPage>;
   getOrderDetail(id: string): Promise<OrderDetail | null>;
   createOrder(input: CreateOrderInput): Promise<{ id: string; order_number: number; public_token: string }>;
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   recordPayment(orderId: string, amount: number, method: PaymentMethod): Promise<void>;
+  /** Photo of the clothes (JPEG data URL) when the shop takes or returns them. */
+  addPhoto(orderId: string, stage: "pickup" | "drop", photo: string): Promise<void>;
+  deletePhoto(photoId: string): Promise<void>;
   notifyCustomer(orderId: string, type: "created" | "ready" | "update"): Promise<NotifyResult>;
 
   // customer order requests (from the public order page)
@@ -162,7 +182,7 @@ export interface Repo {
   listRequests(storeIds: string[], view: "new" | "done"): Promise<OrderRequest[]>;
   countNewRequests(storeIds: string[]): Promise<number>;
   getRequest(id: string): Promise<OrderRequest | null>;
-  setRequestStatus(id: string, status: RequestStatus, orderId?: string): Promise<void>;
+  setRequestStatus(id: string, status: RequestStatus): Promise<void>;
 
   // insights
   getDashboard(storeIds: string[]): Promise<DashboardStats>;

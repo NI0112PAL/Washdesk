@@ -2,14 +2,17 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle, Home, Inbox, Lock, MapPin, MessageCircle, Minus, Plus, Printer, Search, ShoppingBag, Store as StoreIcon, StickyNote, Trash2, Truck, UserPlus, X, Zap } from "lucide-react";
+import { CalendarDays, Camera, CheckCircle, Home, Inbox, Lock, MapPin, MessageCircle, Minus, Plus, Printer, Search, ShoppingBag, Store as StoreIcon, StickyNote, Trash2, Truck, UserPlus, X, Zap } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, CardHeader, EmptyState, Input, Modal, Select, Skeleton, Spinner, Textarea } from "@/components/ui";
 import { NoAccess } from "@/components/ui/no-access";
 import { GarmentIcon } from "@/components/ui/garment-icon";
-import { cn, formatCurrency, generateOrderDisplay } from "@/lib/utils";
+import { PhotoGrid } from "@/components/ui/photos";
+import { BirthdayTag } from "@/components/customers/birthdays";
+import { addDays, birthdayIn, cleanDob, todayIST } from "@/lib/dates";
+import { cn, formatCurrency, formatDateShort, generateOrderDisplay } from "@/lib/utils";
 import { SERVICE_TYPES, type Customer, type OrderRequest, type PaymentMethod, type ServiceItem } from "@/lib/types/database";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { deliverySettings, fill, mapsLink, quoteDelivery } from "@/lib/delivery";
@@ -21,6 +24,12 @@ function toLocalInput(d: Date) {
 }
 function inHours(h: number) {
   return toLocalInput(new Date(Date.now() + h * 3600 * 1000));
+}
+
+/** The day the customer asked for, at 6 pm, or in two hours when that has passed. */
+function onDay(day: string) {
+  const soonest = inHours(2);
+  return `${day}T18:00` > soonest ? `${day}T18:00` : soonest;
 }
 
 const PRESETS: { key: TranslationKey; hours: number }[] = [
@@ -54,8 +63,10 @@ export default function NewOrderPage() {
   const [lookingUp, setLookingUp] = useState(false);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [dob, setDob] = useState("");
 
   const [advance, setAdvance] = useState("");
+  const [discount, setDiscount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [deliveryAt, setDeliveryAt] = useState(() => inHours(48));
   const [preset, setPreset] = useState(48);
@@ -88,10 +99,12 @@ export default function NewOrderPage() {
       setPhone(r.phone);
       setName(r.name);
       setAddress(r.address);
+      setDob(r.dob ?? "");
       setPickup(r.pickup);
       setExpress(r.pickup && r.express === true);
       setKmText(r.pickup && typeof r.distance_km === "number" ? String(r.distance_km) : "");
-      if (r.pickup && r.express) { setPreset(PRESETS[0].hours); setDeliveryAt(inHours(PRESETS[0].hours)); }
+      if (r.wanted_date) { setPreset(0); setDeliveryAt(onDay(r.wanted_date)); }
+      else if (r.pickup && r.express) { setPreset(PRESETS[0].hours); setDeliveryAt(inHours(PRESETS[0].hours)); }
     }).catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,7 +145,7 @@ export default function NewOrderPage() {
     }
     let cancelled = false;
     setLookingUp(true);
-    repo.findCustomer(org.id, phone).then((c) => { if (!cancelled) { setCustomer(c); setLookingUp(false); } }).catch(() => setLookingUp(false));
+    repo.findCustomer(org.id, phone).then((c) => { if (!cancelled) { setCustomer(c); setDob((d) => d || c?.dob || ""); setLookingUp(false); } }).catch(() => setLookingUp(false));
     return () => { cancelled = true; };
   }, [phone, org, repo]);
 
@@ -148,7 +161,9 @@ export default function NewOrderPage() {
   const quote = quoteDelivery({ ...rules, max_km: Infinity }, { subtotal: itemsTotal, km, express: fast });
   const deliveryFee = pickup ? quote.delivery_fee ?? 0 : 0;
   const expressFee = pickup ? quote.express_fee : 0;
-  const total = itemsTotal + deliveryFee + expressFee;
+  const beforeDiscount = itemsTotal + deliveryFee + expressFee;
+  const discountNum = Math.max(0, Math.round(Number(discount) || 0));
+  const total = Math.max(0, beforeDiscount - discountNum);
   const advanceNum = Math.max(0, parseFloat(advance) || 0);
   const balance = Math.max(0, total - advanceNum);
   const isNew = phone.length === 10 && !customer && !lookingUp;
@@ -158,6 +173,8 @@ export default function NewOrderPage() {
   else if (isNew && !name.trim()) problems.push(t("pos.errName"));
   if (cart.length === 0) problems.push(t("pos.errItems"));
   if (pickup && kmText.trim() !== "" && km === null) problems.push(t("dl.distanceHint"));
+  if (dob && !cleanDob(dob)) problems.push(t("co.errDob"));
+  if (discountNum > beforeDiscount) problems.push(t("pos.errDiscount"));
   if (advanceNum > total) problems.push(t("pos.errAdvance"));
   if (new Date(deliveryAt).getTime() < new Date(orderAt).getTime()) problems.push(t("pos.errDelivery"));
   const canSubmit = problems.length === 0 && !busy && !locked;
@@ -197,11 +214,10 @@ export default function NewOrderPage() {
         pickup,
         express: fast,
         distanceKm: pickup ? km : null,
+        discount: discountNum,
+        dob: dob || null,
+        requestId: request?.id,
       });
-      if (request) {
-        // Best effort: the order exists either way.
-        try { await repo.setRequestStatus(request.id, "converted", res.id); } catch { /* ignore */ }
-      }
       let waUrl: string | undefined;
       let notified = false;
       try {
@@ -219,7 +235,7 @@ export default function NewOrderPage() {
   }
 
   function reset() {
-    setPhone(""); setCustomer(null); setName(""); setAddress(""); setCart([]); setAdvance("");
+    setPhone(""); setCustomer(null); setName(""); setAddress(""); setDob(""); setCart([]); setAdvance(""); setDiscount("");
     setMethod("cash"); setDeliveryAt(inHours(48)); setPreset(48); setOrderAt(toLocalInput(new Date())); setDone(null);
     setRequest(null);
     setPickup(false); setExpress(false); setKmText("");
@@ -237,6 +253,7 @@ export default function NewOrderPage() {
         <p className="text-slate-500 mb-1">{t("orders.order")} <span className="font-bold text-slate-900">{generateOrderDisplay(done.number)}</span> {t("pos.orderRegistered")}</p>
         {done.notified && <p className="text-sm text-emerald-600 mb-1">{t("toast.customerNotified")}</p>}
         <div className="grid gap-3 mt-8">
+          <Link href={`/orders/${done.id}#photos`}><Button size="lg" variant="gold" className="w-full"><Camera className="w-5 h-5" /> {t("photo.addItems")}</Button></Link>
           <Link href={`/orders/${done.id}/print`}><Button size="lg" className="w-full"><Printer className="w-5 h-5" /> {t("pos.printReceipt")}</Button></Link>
           {done.waUrl && (
             <a href={done.waUrl} target="_blank" rel="noreferrer"><Button size="lg" variant="outline" className="w-full text-emerald-700 border-emerald-300 hover:bg-emerald-50"><MessageCircle className="w-5 h-5" /> {t("pos.sendWhatsApp")}</Button></a>
@@ -334,6 +351,9 @@ export default function NewOrderPage() {
             )}
           </div>
 
+          <Input label={t("pos.discountLabel")} type="number" inputMode="numeric" min={0} max={beforeDiscount} step={1} placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} hint={birthdayIn(dob) !== null ? `🎂 ${t("bd.title")}` : undefined} />
+          {discountNum > 0 && <div className="flex justify-between text-sm font-bold"><span>{t("common.total")}</span><span className="tabular-nums">{formatCurrency(total)}</span></div>}
+
           <div>
             <Input label={t("pos.advanceLabel")} type="number" inputMode="decimal" min={0} max={total} placeholder="0" value={advance} onChange={(e) => setAdvance(e.target.value)} />
             <div className="flex gap-2 mt-2">
@@ -405,7 +425,9 @@ export default function NewOrderPage() {
               )}
             </p>
           )}
+          {request.wanted_date && <p className="mt-1 flex items-center gap-1.5 font-semibold"><CalendarDays className="w-4 h-4" /> {t("req.wanted")} {formatDateShort(request.wanted_date)}</p>}
           {request.note && <p className="mt-1">📝 {request.note}</p>}
+          <PhotoGrid photos={request.photos ?? []} className="mt-2" />
         </div>
       )}
 
@@ -429,7 +451,7 @@ export default function NewOrderPage() {
                     autoComplete="off"
                     placeholder={t("pos.phonePlaceholder")}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); setDob(""); /* belongs to the previous number */ }}
                     className="font-mono tracking-wider text-base"
                   />
                   {lookingUp && <Spinner className="absolute right-3 top-[38px] w-4 h-4" />}
@@ -456,6 +478,12 @@ export default function NewOrderPage() {
                     <Input placeholder={t("pos.customerNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} autoFocus aria-label={t("pos.customerNamePlaceholder")} />
                     <Input placeholder={t("pos.customerAddressPlaceholder")} value={address} onChange={(e) => setAddress(e.target.value)} aria-label={t("pos.customerAddressPlaceholder")} />
                   </div>
+                </div>
+              )}
+              {phone.length === 10 && !lookingUp && (
+                <div className="space-y-2">
+                  <Input label={t("bd.dob")} type="date" min="1900-01-01" max={addDays(todayIST(), -1)} value={dob} onChange={(e) => setDob(e.target.value)} />
+                  {birthdayIn(dob) !== null && <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600"><BirthdayTag dob={dob} /> {t("bd.giveDiscount")}</p>}
                 </div>
               )}
             </div>

@@ -122,6 +122,8 @@ const STATUS_STYLES: Record<string, string> = {
   active: "bg-emerald-100 text-emerald-800",
   expired: "bg-red-100 text-red-700",
   Overdue: "bg-red-100 text-red-700",
+  Requested: "bg-amber-100 text-amber-800",
+  Declined: "bg-red-100 text-red-700",
 };
 const STATUS_DOT: Record<string, string> = {
   Received: "bg-slate-400",
@@ -134,6 +136,8 @@ const STATUS_DOT: Record<string, string> = {
   active: "bg-emerald-500",
   expired: "bg-red-500",
   Overdue: "bg-red-500",
+  Requested: "bg-amber-500",
+  Declined: "bg-red-500",
 };
 
 /** One badge for order status, payment status and subscription status (translated). */

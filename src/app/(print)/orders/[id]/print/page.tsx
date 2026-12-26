@@ -150,12 +150,14 @@ export default function PrintPage() {
           </div>
 
           <div className="space-y-1 mb-3">
+            {(charges.show || charges.discount > 0) && (
+              <div className="flex justify-between">
+                <span>{t("dl.clothes")}</span>
+                <span>{formatCurrency(charges.clothes)}</span>
+              </div>
+            )}
             {charges.show && (
               <>
-                <div className="flex justify-between">
-                  <span>{t("dl.clothes")}</span>
-                  <span>{formatCurrency(charges.clothes)}</span>
-                </div>
                 <div className="flex justify-between">
                   <span>{t("dl.charge")}{charges.km !== null ? ` (${charges.km} km)` : ""}</span>
                   <span>{charges.delivery === 0 ? t("dl.free") : formatCurrency(charges.delivery)}</span>
@@ -167,6 +169,12 @@ export default function PrintPage() {
                   </div>
                 )}
               </>
+            )}
+            {charges.discount > 0 && (
+              <div className="flex justify-between">
+                <span>{t("pos.discount")}</span>
+                <span>- {formatCurrency(charges.discount)}</span>
+              </div>
             )}
             <div className="flex justify-between font-bold">
               <span>{t("common.total")}</span>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WashDesk Laundry</string>
+    <string name="change_shop">દુકાન બદલો</string>
+    <string name="setup_title">તમારી લોન્ડ્રી, તમારા ફોન પર</string>
+    <string name="setup_desc">પિકઅપ ઓર્ડર કરો, કપડાં ક્યારે તૈયાર થશે તે જુઓ અને એક ટૅપમાં ફરી ઓર્ડર કરો.</string>
+    <string name="setup_label">દુકાનની લિંક અથવા કોડ</string>
+    <string name="setup_help">લોન્ડ્રીએ WhatsApp પર મોકલેલી લિંક અહીં પેસ્ટ કરો. લિંકનો છેલ્લો ભાગ દુકાનનો કોડ છે.</string>
+    <string name="setup_open">મારી દુકાન ખોલો</string>
+    <string name="setup_demo">ડેમો દુકાન જુઓ</string>
+    <string name="setup_checking">દુકાન શોધી રહ્યા છીએ…</string>
+    <string name="err_input">દુકાનની લિંક પેસ્ટ કરો અથવા કોડ લખો.</string>
+    <string name="err_not_found">આ દુકાન મળી નથી. લિંક અથવા કોડ તપાસો.</string>
+    <string name="err_network">ઇન્ટરનેટ નથી. કનેક્શન તપાસીને ફરી પ્રયાસ કરો.</string>
+    <string name="offline_title">લોડ થયું નહીં</string>
+    <string name="retry">ફરી પ્રયાસ કરો</string>
+    <string name="no_app">આ ખોલવા માટે ફોનમાં કોઈ ઍપ નથી.</string>
+    <string name="pay_with">આનાથી ચુકવણી કરો</string>
+    <string name="add_photo">ફોટો ઉમેરો</string>
+</resources>

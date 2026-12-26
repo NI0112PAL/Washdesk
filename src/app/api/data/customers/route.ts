@@ -26,6 +26,7 @@ async function list(request: NextRequest) {
         phone: customer.phone,
         name: customer.name,
         address: customer.address || "",
+        dob: customer.dob ?? null,
       },
     });
   }
@@ -60,6 +61,7 @@ async function list(request: NextRequest) {
         phone: c.phone,
         name: c.name,
         address: c.address || "",
+        dob: c.dob ?? null,
       },
       orders_count: os.length,
       total_spent: os.reduce((a, o) => a + Number(o.total_amount), 0),

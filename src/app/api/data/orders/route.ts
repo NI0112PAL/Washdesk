@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Order, Customer, Store, Payment, OrderEvent } from "@/lib/mongodb/models";
+import { Order, Customer, Store, Payment, OrderEvent, OrderPhoto } from "@/lib/mongodb/models";
 import type { OrderStatus } from "@/lib/types/database";
 import { assertStore, assertStores, errorResponse, escapeRegex, isId, requireUser } from "@/lib/access";
 import { deliverySettings, orderDeliveryOut } from "@/lib/delivery";
+import { photoUrl } from "@/lib/photos";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,9 +21,10 @@ async function detail(request: NextRequest) {
   if (!order) return NextResponse.json({ detail: null });
   await assertStore(a, String(order.shop_id), "orders.view");
   const store = await Store.findById(order.shop_id).lean();
-  const [payments, events] = await Promise.all([
+  const [payments, events, photos] = await Promise.all([
     Payment.find({ order_id: id }).sort({ created_at: 1 }).lean(),
     OrderEvent.find({ order_id: id }).sort({ created_at: 1 }).lean(),
+    OrderPhoto.find({ order_id: id }).select("stage created_at").sort({ created_at: 1 }).lean(),
   ]);
   const c = order.customer_id as Record<string, unknown> | null;
   const orderOut = {
@@ -57,6 +59,7 @@ async function detail(request: NextRequest) {
         amount: p.amount, method: p.method, received_by: p.received_by,
         created_at: p.created_at instanceof Date ? p.created_at.toISOString() : p.created_at,
       })),
+      photos: photos.map((p) => ({ id: String(p._id), stage: p.stage, url: photoUrl(String(p._id)), created_at: p.created_at.toISOString() })),
       events: events.map((e) => ({
         id: String(e._id), order_id: String(e.order_id), from_status: e.from_status,
         to_status: e.to_status, changed_by: e.changed_by,

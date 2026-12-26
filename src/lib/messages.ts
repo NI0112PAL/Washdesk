@@ -1,4 +1,4 @@
-import { formatCurrency, getTrackingUrl } from "@/lib/utils";
+import { formatCurrency, formatDateShort, getTrackingUrl } from "@/lib/utils";
 import { mapsLink, type LatLng } from "@/lib/delivery";
 import type { Customer, Order, Store } from "@/lib/types/database";
 
@@ -14,7 +14,7 @@ export function buildOrderMessage(
   const url = getTrackingUrl(store.slug, order);
   const name = customer.name || "Customer";
   if (type === "created") {
-    return `Hi ${name}, aapka Order #${order.order_number} ${store.name} par register ho chuka hai! Total Bill: ${formatCurrency(order.total_amount)}, Advance: ${formatCurrency(order.advance_paid)}. Live progress update dekhne ke liye is link par click karein: ${url} . Dhanyawad!`;
+    return `Hi ${name}, aapka Order #${order.order_number} ${store.name} par register ho chuka hai! Total Bill: ${formatCurrency(order.total_amount)}, Advance: ${formatCurrency(order.advance_paid)}. Delivery: ${formatDateShort(order.delivery_date)}. Live progress update dekhne ke liye is link par click karein: ${url} . Dhanyawad!`;
   }
   if (type === "ready") {
     return `Hi ${name}, aapka Order #${order.order_number} READY hai pickup ke liye! Balance: ${formatCurrency(order.balance_amount)}. Track: ${url} . ${store.name}`;
@@ -35,6 +35,15 @@ export interface CustomerRequest {
   distanceKm?: number | null;
   deliveryFee?: number | null;
   expressFee?: number;
+  /** "YYYY-MM-DD" */
+  wantedDate?: string;
+  photoCount?: number;
+  trackUrl?: string;
+}
+
+/** Birthday wish the shop can edit before sending. */
+export function buildBirthdayMessage(customerName: string, storeName: string): string {
+  return `Hi ${customerName}, ${storeName} ki taraf se aapko janamdin ki bahut bahut shubhkamnayein! 🎂 Aapke liye special birthday offer hai, agle order par zaroor batayein. Dhanyawad!`;
 }
 
 /** The message a customer sends TO the shop from the public order page. Kept plain so any staff can read it. */
@@ -55,6 +64,7 @@ export function buildCustomerRequestMessage(storeName: string, r: CustomerReques
     pick ? `Please PICK UP & DROP at: ${r.address}` : `I will bring the clothes to the shop. Address: ${r.address}`,
     pick && r.location ? `Location: ${mapsLink(r.location)}` : null,
     pick && r.distanceKm != null ? `Distance: ${r.distanceKm} km` : null,
+    r.wantedDate ? `Delivery date wanted: ${formatDateShort(r.wantedDate)}` : null,
     "",
     "Clothes:",
     ...rows,
@@ -62,7 +72,9 @@ export function buildCustomerRequestMessage(storeName: string, r: CustomerReques
     pick ? `Delivery: ${deliveryFee === null ? "please confirm" : deliveryFee === 0 ? "FREE" : formatCurrency(deliveryFee)}` : null,
     expressFee > 0 ? `Fast pick & drop: ${formatCurrency(expressFee)}` : null,
     `Approx total: ${formatCurrency(total)}${pick && deliveryFee === null ? " + delivery" : ""}`,
+    r.photoCount ? `Photos: ${r.photoCount} (in the WashDesk request)` : null,
     r.note ? `\nNote: ${r.note}` : null,
+    r.trackUrl ? `\nTrack this order live: ${r.trackUrl}` : null,
   ];
   return lines
     .filter((x): x is string => x !== null)

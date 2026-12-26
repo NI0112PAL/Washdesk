@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Order, Customer, ServiceItem, Store, Payment, OrderEvent, Counter } from "@/lib/mongodb/models";
-import { assertStore, errorResponse, requireUser } from "@/lib/access";
-import crypto from "crypto";
+import { Order, Customer, ServiceItem, Store, Payment, OrderEvent, OrderPhoto, OrderRequest, Counter } from "@/lib/mongodb/models";
+import { assertStore, errorResponse, isId, requireUser } from "@/lib/access";
+import { cleanDob } from "@/lib/dates";
+import { newTrackingToken } from "@/lib/data/demo-requests";
 import { deliverySettings, quoteDelivery } from "@/lib/delivery";
 
 export async function POST(request: NextRequest) {
@@ -32,13 +33,23 @@ async function create(request: NextRequest) {
   await assertStore(a, storeId, "orders.create");
   const store = await Store.findById(storeId).lean();
   if (!store) return NextResponse.json({ error: "Store not found" }, { status: 404 });
+  if (Number.isNaN(Date.parse(deliveryDate))) return NextResponse.json({ error: "Invalid delivery date" }, { status: 400 });
+
+  // Made from a customer request: the order takes over its tracking link and photos.
+  const source = isId(input.requestId) ? await OrderRequest.findById(input.requestId).lean() : null;
+  if (input.requestId) {
+    if (!source) return NextResponse.json({ error: "Request not found" }, { status: 404 });
+    await assertStore(a, String(source.shop_id), "orders.create");
+    if (source.status !== "new") return NextResponse.json({ error: "This request was already handled." }, { status: 409 });
+  }
+  const dob = cleanDob(input.dob);
 
   let customer = await Customer.findOne({ org_id: store.org_id, phone }).lean();
   if (!customer) {
-    customer = await Customer.create({ org_id: store.org_id, shop_id: storeId, phone, name, address: address || "" });
+    customer = await Customer.create({ org_id: store.org_id, shop_id: storeId, phone, name, address: address || "", dob });
     customer = customer.toObject();
-  } else if (customer.name !== name || (address && customer.address !== address)) {
-    await Customer.findByIdAndUpdate(customer._id, { name, ...(address ? { address } : {}) });
+  } else if (customer.name !== name || (address && customer.address !== address) || (dob && customer.dob !== dob)) {
+    await Customer.findByIdAndUpdate(customer._id, { name, ...(address ? { address } : {}), ...(dob ? { dob } : {}) });
   }
 
   const services = await ServiceItem.find({ shop_id: storeId }).lean();
@@ -65,13 +76,25 @@ async function create(request: NextRequest) {
   const quote = pickup ? quoteDelivery({ ...rules, max_km: Infinity }, { subtotal: itemsTotal, km, express }) : null;
   const deliveryFee = quote?.delivery_fee ?? 0;
   const expressFee = quote?.express_fee ?? 0;
-  const totalAmount = itemsTotal + deliveryFee + expressFee;
+  const beforeDiscount = itemsTotal + deliveryFee + expressFee;
+  const discount = Math.min(Math.max(Math.round(Number(input.discount) || 0), 0), beforeDiscount);
+  const totalAmount = beforeDiscount - discount;
   const advancePaid = Math.min(Math.max(Number(advance) || 0, 0), totalAmount);
   const balanceAmount = totalAmount - advancePaid;
 
-  const counter = await Counter.findByIdAndUpdate(`order_${storeId}`, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" });
+  if (source) {
+    // Claim it first, so two people pressing "Make order" together cannot create two orders.
+    const claimed = await OrderRequest.findOneAndUpdate({ _id: source._id, status: "new" }, { status: "converted" });
+    if (!claimed) return NextResponse.json({ error: "This request was already handled." }, { status: 409 });
+  }
+  const releaseRequest = async (e: unknown): Promise<never> => {
+    if (source) await OrderRequest.updateOne({ _id: source._id }, { status: "new" });
+    throw e;
+  };
+
+  const counter = await Counter.findByIdAndUpdate(`order_${storeId}`, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" }).catch(releaseRequest);
   const orderNumber = counter.seq;
-  const publicToken = crypto.randomBytes(16).toString("hex");
+  const publicToken = source?.public_token ?? newTrackingToken();
 
   const order = await Order.create({
     shop_id: storeId,
@@ -90,8 +113,13 @@ async function create(request: NextRequest) {
     distance_km: pickup && km !== null ? Math.round(km * 10) / 10 : null,
     delivery_fee: deliveryFee,
     express_fee: expressFee,
+    discount,
     created_at: createdAt ? new Date(createdAt) : new Date(),
-  });
+  }).catch(releaseRequest);
+  if (source) {
+    await OrderRequest.updateOne({ _id: source._id }, { order_id: order._id, public_token: publicToken });
+    await OrderPhoto.updateMany({ request_id: source._id }, { order_id: order._id });
+  }
 
   await OrderEvent.create({ order_id: order._id, from_status: null, to_status: "Received", changed_by: user.id });
 

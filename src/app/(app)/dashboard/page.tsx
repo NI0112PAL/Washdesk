@@ -9,6 +9,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { Button, Card, CardHeader, EmptyState, PageHeader, Skeleton, StatCard, StatusBadge } from "@/components/ui";
 import { OrderActions } from "@/components/orders/order-actions";
 import { DeliveryTime, PickDropTag, StoreTag } from "@/components/orders/bits";
+import { BirthdaysCard } from "@/components/customers/birthdays";
 import { formatCurrency, generateOrderDisplay } from "@/lib/utils";
 import type { DashboardStats } from "@/lib/data/types";
 import type { Order } from "@/lib/types/database";
@@ -124,6 +125,8 @@ export default function DashboardPage() {
           </>
         )}
       </div>
+
+      <BirthdaysCard />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
         <Card>

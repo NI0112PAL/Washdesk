@@ -42,6 +42,10 @@ Needs **HTTPS** (a Vercel deploy is fine) or `localhost`. Over plain `http://<la
 installation. The service worker (`public/sw.js`) only runs in production builds, so test with
 `npm run build && npm start`, not `npm run dev`. Bump `VERSION` in `sw.js` to drop old caches.
 
+## Customer Android app (APK)
+
+`node android-customer/build.mjs` builds a signed APK for customers. See [android-customer/README.md](android-customer/README.md).
+
 ## Deploy (GitHub -> Vercel + MongoDB Atlas)
 
 1. **MongoDB Atlas**: create a cluster and get the connection string.

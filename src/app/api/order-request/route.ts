@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isMongoConfigured } from "@/lib/demo-data";
-import { addDemoRequest, listDemoRequests, quoteRequest, setDemoRequestStatus, validateRequest } from "@/lib/data/demo-requests";
+import { addDemoRequest, listDemoRequests, newTrackingToken, quoteRequest, setDemoRequestStatus, validateRequest } from "@/lib/data/demo-requests";
 import { findStoreBySlug } from "@/lib/data/public-store";
-import { OrderRequest, ServiceItem } from "@/lib/mongodb/models";
+import { OrderPhoto, OrderRequest, ServiceItem } from "@/lib/mongodb/models";
 import type { RequestStatus } from "@/lib/types/database";
+
+/** The page is public, so one shop's database cannot be flooded with pictures (orders still go through). */
+const MAX_PHOTOS_PER_SHOP_PER_DAY = 300;
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +17,7 @@ export async function POST(request: NextRequest) {
     if (!isMongoConfigured()) {
       if (slug !== "demo") return NextResponse.json({ error: "Shop not found" }, { status: 404 });
       const req = addDemoRequest(input);
-      return NextResponse.json({ ok: true, id: req.id });
+      return NextResponse.json({ ok: true, id: req.id, token: req.public_token, photos: req.photos?.length ?? 0 });
     }
 
     const store = await findStoreBySlug(slug); // null for "demo" when the database is down: handled below
@@ -22,7 +25,7 @@ export async function POST(request: NextRequest) {
       // Demo page (/order/demo) with no real "demo" shop in the DB: keep the request in memory, like demo mode.
       if (slug !== "demo") return NextResponse.json({ error: "Shop not found" }, { status: 404 });
       const req = addDemoRequest(input);
-      return NextResponse.json({ ok: true, id: req.id });
+      return NextResponse.json({ ok: true, id: req.id, token: req.public_token, photos: req.photos?.length ?? 0 });
     }
 
     // Price every line from the shop's own rate list (never trust prices from the browser).
@@ -43,9 +46,24 @@ export async function POST(request: NextRequest) {
       items,
       est_total: estTotal,
       status: "new",
+      public_token: newTrackingToken(),
+      dob: input.dob,
+      wanted_date: input.wanted_date,
       ...quoteRequest(store, input, estTotal),
     });
-    return NextResponse.json({ ok: true, id: String(req._id) });
+    // The order matters more than its photos: a photo problem is reported, never fatal.
+    let photos = 0;
+    if (input.photos.length > 0) {
+      try {
+        const recent = await OrderPhoto.countDocuments({ shop_id: store._id, stage: "customer", created_at: { $gte: new Date(Date.now() - 24 * 3600 * 1000) } });
+        if (recent + input.photos.length <= MAX_PHOTOS_PER_SHOP_PER_DAY) {
+          photos = (await OrderPhoto.insertMany(input.photos.map((data) => ({ shop_id: store._id, request_id: req._id, stage: "customer", data })))).length;
+        }
+      } catch (e) {
+        console.error("Saving customer photos failed:", e);
+      }
+    }
+    return NextResponse.json({ ok: true, id: String(req._id), token: req.public_token, photos });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request" }, { status: 400 });
   }
@@ -60,9 +78,9 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const { id, status, orderId } = await request.json();
+    const { id, status, orderId, order } = await request.json();
     if (!["new", "converted", "dismissed"].includes(status)) throw new Error("Invalid status");
-    setDemoRequestStatus(String(id), status as RequestStatus, typeof orderId === "string" ? orderId : undefined);
+    setDemoRequestStatus(String(id), status as RequestStatus, typeof orderId === "string" ? orderId : undefined, order);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request" }, { status: 400 });

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.washdesk.customer",
+      "sha256_cert_fingerprints": [
+        "D5:CB:06:C7:50:8A:1E:86:55:5C:0E:9E:DD:EC:A7:FD:7E:2E:2D:F9:A7:74:D3:0F:53:49:3D:E9:25:25:EC:6A"
+      ]
+    }
+  }
+]

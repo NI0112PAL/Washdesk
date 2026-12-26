@@ -2,13 +2,15 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Home, Inbox, MapPin, MessageCircle, Navigation, Phone, PlusCircle, Store as StoreIcon, X, Zap } from "lucide-react";
+import { CalendarDays, Home, Inbox, MapPin, MessageCircle, Navigation, Phone, PlusCircle, Store as StoreIcon, X, Zap } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Skeleton, Tabs } from "@/components/ui";
 import { NoAccess } from "@/components/ui/no-access";
-import { formatCurrency, getWhatsAppUrl } from "@/lib/utils";
+import { PhotoGrid } from "@/components/ui/photos";
+import { BirthdayTag } from "@/components/customers/birthdays";
+import { formatCurrency, formatDateShort, getWhatsAppUrl } from "@/lib/utils";
 import type { OrderRequest } from "@/lib/types/database";
 import { fill, mapsLink } from "@/lib/delivery";
 
@@ -115,7 +117,9 @@ export default function RequestsPage() {
                   {r.pickup && r.express && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full"><Zap className="w-3.5 h-3.5" /> {t("dl.fastTag")}</span>
                   )}
+                  <BirthdayTag dob={r.dob} />
                 </div>
+                {r.wanted_date && <p className="mt-2 text-sm font-semibold text-slate-800 flex items-center gap-1.5"><CalendarDays className="w-4 h-4 shrink-0" /> {t("req.wanted")} {formatDateShort(r.wanted_date)}</p>}
                 {r.address && <p className="mt-2 text-sm text-slate-600 flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 shrink-0" /> {r.address}</p>}
                 {r.pickup && r.location && (
                   <a href={mapsLink(r.location)} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -143,6 +147,7 @@ export default function RequestsPage() {
                   )}
                   <li className="flex items-center justify-between px-3 py-2 font-bold"><span>{t("req.est")}</span><span className="tabular-nums">{formatCurrency(r.est_total + (r.pickup ? (r.delivery_fee ?? 0) + (r.express_fee ?? 0) : 0))}</span></li>
                 </ul>
+                <PhotoGrid photos={r.photos ?? []} className="mt-3" />
                 {r.note && <p className="mt-2 text-sm text-amber-800 bg-amber-50 rounded-lg px-3 py-2">📝 {r.note}</p>}
 
                 <div className="mt-4 flex flex-wrap gap-2 pt-1">

@@ -172,6 +172,32 @@ export const mongoRepo: Repo = {
     return { rows: j.rows ?? [], total: j.total ?? 0 };
   },
 
+  async listBirthdays(orgId) {
+    const res = await fetch(`/api/data/birthdays?orgId=${orgId}`);
+    const j = await res.json();
+    return j.birthdays ?? [];
+  },
+
+  async addPhoto(orderId, stage, photo) {
+    const res = await fetch("/api/data/photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, stage, photo }),
+    });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new Error(j.error || "Failed to save the photo");
+    }
+  },
+
+  async deletePhoto(photoId) {
+    const res = await fetch(`/api/data/photos?id=${photoId}`, { method: "DELETE" });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new Error(j.error || "Failed to remove the photo");
+    }
+  },
+
   async listOrders(q: OrderQuery): Promise<OrderPage> {
     const res = await fetch("/api/data/orders", {
       method: "POST",
@@ -219,11 +245,11 @@ export const mongoRepo: Repo = {
     return j.request ?? null;
   },
 
-  async setRequestStatus(requestId, status, orderId) {
+  async setRequestStatus(requestId, status) {
     const res = await fetch("/api/data/requests", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: requestId, status, orderId }),
+      body: JSON.stringify({ id: requestId, status }),
     });
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));

@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, History, RotateCcw } from "lucide-react";
 import { StatusBadge } from "@/components/ui";
 import { useLanguage } from "@/components/providers/language-provider";
-import { useSavedOrders, type SavedRequest, type SavedTracking } from "@/lib/customer-history";
+import { useSavedOrders, type SavedRequest } from "@/lib/customer-history";
 import { formatCurrency, formatDateShort, generateOrderDisplay } from "@/lib/utils";
 
 interface Live {
+  order_number: number | null;
+  /** An OrderStatus, or "Requested" / "Declined" while there is no order yet. */
   order_status: string;
   delivery_date: string;
 }
@@ -21,18 +23,19 @@ const COLLAPSED = 3;
 export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order: SavedRequest) => void }) {
   const { t, tItem } = useLanguage();
   const all = useSavedOrders();
-  const entries = useMemo(
-    () => all.filter((e) => e.slug === slug).sort((a, b) => b.at.localeCompare(a.at)),
-    [all, slug]
-  );
+  const entries = useMemo(() => {
+    const mine = all.filter((e) => e.slug === slug).sort((a, b) => b.at.localeCompare(a.at));
+    // Sent from this phone and also opened as a tracking link: show it once, as the request (it can be repeated).
+    const sent = new Set(mine.flatMap((e) => (e.kind === "request" && e.token ? [e.token] : [])));
+    return mine.filter((e) => e.kind === "request" || !sent.has(e.token));
+  }, [all, slug]);
   const [showAll, setShowAll] = useState(false);
   const [live, setLive] = useState<Record<string, Live>>({});
 
   // Live status for the most recent tracked orders. Offline or failing: the last seen status is shown instead.
   const tokenKey = entries
-    .filter((e): e is SavedTracking => e.kind === "track")
+    .flatMap((e) => (e.token ? [e.token] : []))
     .slice(0, 5)
-    .map((e) => e.token)
     .join("|");
   useEffect(() => {
     let cancelled = false;
@@ -85,11 +88,22 @@ export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order:
               </a>
             </li>
           ) : (
-            <li key={`r-${e.id}`} className="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3">
-              <div className="min-w-0 flex-1">
+            <li key={`r-${e.id}`} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-200 p-3">
+              <div className="min-w-[10rem] flex-1">
                 <p className="text-lg font-bold text-navy leading-tight">
+                  {e.token && live[e.token]?.order_number ? `${generateOrderDisplay(live[e.token].order_number!)} · ` : ""}
                   {t("co.sentOn")} · {formatDateShort(e.at)}
                 </p>
+                {e.token && live[e.token] && (
+                  <p className="my-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <StatusBadge status={live[e.token].order_status} />
+                    {live[e.token].delivery_date && !["Delivered", "Declined"].includes(live[e.token].order_status) && (
+                      <span className="text-base text-slate-600">
+                        {t("co.delivery")} {formatDateShort(live[e.token].delivery_date)}
+                      </span>
+                    )}
+                  </p>
+                )}
                 <p className="text-base text-slate-600 truncate">
                   {e.lines
                     .slice(0, 3)
@@ -99,13 +113,23 @@ export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order:
                 </p>
                 <p className="text-base font-semibold text-slate-700">≈ {formatCurrency(e.total)}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => onReorder(e)}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border-2 border-gold bg-gold-soft text-navy text-lg font-bold px-3 py-3 active:scale-95 cursor-pointer"
-              >
-                <RotateCcw className="w-5 h-5" /> {t("co.orderAgain")}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {e.token && (
+                  <a
+                    href={`/track/${encodeURIComponent(e.slug)}/${encodeURIComponent(e.token)}`}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-primary text-white text-lg font-bold px-3 py-3 active:scale-95"
+                  >
+                    {t("co.track")} <ArrowRight className="w-5 h-5" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onReorder(e)}
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border-2 border-gold bg-gold-soft text-navy text-lg font-bold px-3 py-3 active:scale-95 cursor-pointer"
+                >
+                  <RotateCcw className="w-5 h-5" /> {t("co.orderAgain")}
+                </button>
+              </div>
             </li>
           )
         )}

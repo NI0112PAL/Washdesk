@@ -4,6 +4,7 @@ import type {
   Membership,
   Order,
   OrderEvent,
+  OrderPhoto,
   OrderStatus,
   Organization,
   Payment,
@@ -20,6 +21,8 @@ import { buildOrderMessage } from "@/lib/messages";
 import { getWhatsAppUrl } from "@/lib/utils";
 import { DEMO_CATALOG, DEMO_TRACKING_STORE } from "@/lib/demo-data";
 import { deliverySettings, quoteDelivery } from "@/lib/delivery";
+import { addDays, birthdayIn, cleanDob, todayIST } from "@/lib/dates";
+import { MAX_STAGE_PHOTOS } from "@/lib/photos";
 import { overviewFromRecords } from "@/lib/admin-overview";
 import type {
   CustomerSummary,
@@ -76,6 +79,8 @@ interface Db {
   events: OrderEvent[];
   counters: Record<string, number>;
   waKey: Record<string, boolean>;
+  /** Missing in demo data saved before photos existed. */
+  photos?: (OrderPhoto & { order_id: string })[];
 }
 
 const HOUR = 3600 * 1000;
@@ -145,6 +150,8 @@ function seedDb(): Db {
   ];
   const customers: Customer[] = names.map(([phone, name, address], i) => ({
     id: `cust-${i}`, org_id: ORG1, shop_id: i % 3 === 1 ? DEMO_STORE_2 : DEMO_STORE_1, phone, name, address,
+    // One birthday today and one in three days, so the birthday card has something to show.
+    dob: i === 1 ? `1994${todayIST().slice(4)}` : i === 3 ? `1988${addDays(todayIST(), 3).slice(4)}` : null,
   }));
 
   const db: Db = {
@@ -215,7 +222,22 @@ function load(): Db {
   return db;
 }
 function save(db: Db) {
-  if (typeof window !== "undefined") localStorage.setItem(DB_KEY, JSON.stringify(db));
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  } catch {
+    throw new Error("Demo storage in this browser is full. Remove some photos or reset the demo.");
+  }
+}
+
+/** Orders made from a customer request: refresh the copy that customer's tracking link shows. */
+function syncDemoTracking(order: Order) {
+  if (!order.request_id) return;
+  void fetch("/api/order-request", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: order.request_id, status: "converted", orderId: order.id, order }),
+  }).catch(() => {});
 }
 
 /* -------------------------------------------------------------------------- */
@@ -415,6 +437,39 @@ export const demoRepo: Repo = {
     return { rows: rows.slice(offset, offset + limit), total: rows.length };
   },
 
+  async listBirthdays(orgId) {
+    return load().customers
+      .filter((c) => c.org_id === orgId)
+      .flatMap((customer) => {
+        const in_days = birthdayIn(customer.dob);
+        return in_days === null ? [] : [{ customer, in_days }];
+      })
+      .sort((a, b) => a.in_days - b.in_days);
+  },
+
+  async addPhoto(orderId, stage, photo) {
+    const db = load();
+    const o = db.orders.find((x) => x.id === orderId);
+    if (!o) throw new Error("Order not found.");
+    assertCan(db, o.shop_id, "orders.updateStatus");
+    const photos = (db.photos ??= []);
+    if (photos.filter((p) => p.order_id === orderId && p.stage === stage).length >= MAX_STAGE_PHOTOS) throw new Error(`Only ${MAX_STAGE_PHOTOS} photos can be added here.`);
+    photos.push({ id: uid("photo"), order_id: orderId, stage, url: photo, created_at: new Date().toISOString() });
+    if (stage === "drop") o.drop_photos = (o.drop_photos ?? 0) + 1;
+    save(db);
+  },
+
+  async deletePhoto(photoId) {
+    const db = load();
+    const p = db.photos?.find((x) => x.id === photoId);
+    const o = db.orders.find((x) => x.id === p?.order_id);
+    if (!p || !o || p.stage === "customer") return;
+    assertCan(db, o.shop_id, "orders.create");
+    db.photos = db.photos?.filter((x) => x.id !== photoId);
+    if (p.stage === "drop") o.drop_photos = Math.max(0, (o.drop_photos ?? 1) - 1);
+    save(db);
+  },
+
   async listOrders(q: OrderQuery): Promise<OrderPage> {
     const db = load();
     const allowed = new Set(accessibleStores(db).map((s) => s.id));
@@ -446,6 +501,7 @@ export const demoRepo: Repo = {
       order: withCustomer(db, o),
       store: db.stores.find((s) => s.id === o.shop_id)!,
       payments: db.payments.filter((p) => p.order_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      photos: (db.photos ?? []).filter((p) => p.order_id === id),
       events: db.events.filter((e) => e.order_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)),
     };
   },
@@ -457,6 +513,9 @@ export const demoRepo: Repo = {
     if (!/^[0-9]{10}$/.test(input.phone)) throw new Error("Phone must be 10 digits.");
     if (input.items.length === 0) throw new Error("Add at least one item.");
     const store = db.stores.find((s) => s.id === input.storeId)!;
+    const source = input.requestId ? await demoRepo.getRequest(input.requestId) : null;
+    if (input.requestId && source?.status !== "new") throw new Error("This request was already handled.");
+    const dob = cleanDob(input.dob);
 
     let total = 0;
     const items = input.items.map((it) => {
@@ -474,25 +533,29 @@ export const demoRepo: Repo = {
     const quote = pickup ? quoteDelivery({ ...rules, max_km: Infinity }, { subtotal: total, km, express }) : null;
     const delivery = { pickup, express, distance_km: km, delivery_fee: quote?.delivery_fee ?? 0, express_fee: quote?.express_fee ?? 0 };
     total += delivery.delivery_fee + delivery.express_fee;
+    const discount = Math.min(Math.max(Math.round(input.discount ?? 0), 0), total);
+    total -= discount;
     if (input.advance < 0 || input.advance > total) throw new Error("Advance must be between 0 and the total.");
 
     let customer = db.customers.find((c) => c.org_id === store.org_id && c.phone === input.phone);
     if (!customer) {
       if (!input.name.trim()) throw new Error("Enter the customer's name.");
-      customer = { id: uid("cust"), org_id: store.org_id, shop_id: store.id, phone: input.phone, name: input.name.trim(), address: input.address.trim() };
+      customer = { id: uid("cust"), org_id: store.org_id, shop_id: store.id, phone: input.phone, name: input.name.trim(), address: input.address.trim(), dob };
       db.customers.push(customer);
     } else {
       if (input.name.trim()) customer.name = input.name.trim();
       if (input.address.trim()) customer.address = input.address.trim();
+      if (dob) customer.dob = dob;
     }
 
     const num = (db.counters[store.id] = (db.counters[store.id] ?? 1000) + 1);
     const order: Order = {
-      id: uid("ord"), shop_id: store.id, order_number: num, public_token: uid("tok").replace(/-/g, ""),
+      id: uid("ord"), shop_id: store.id, order_number: num, public_token: source?.public_token ?? uid("tok").replace(/-/g, ""),
       customer_id: customer.id, items, total_amount: total, advance_paid: 0, balance_amount: total,
       payment_status: "Unpaid", order_status: "Received", delivery_date: input.deliveryDate, created_at: input.createdAt,
-      ...delivery,
+      ...delivery, discount, request_id: source?.id ?? null,
     };
+    (db.photos ??= []).push(...(source?.photos ?? []).map((p) => ({ ...p, order_id: order.id })));
     db.orders.push(order);
     db.events.push({ id: uid("ev"), order_id: order.id, from_status: null, to_status: "Received", changed_by: currentUser(db).id, created_at: order.created_at });
     if (input.advance > 0) {
@@ -500,6 +563,7 @@ export const demoRepo: Repo = {
     }
     syncOrderMoney(db, order);
     save(db);
+    syncDemoTracking(order);
     return { id: order.id, order_number: order.order_number, public_token: order.public_token! };
   },
 
@@ -521,14 +585,14 @@ export const demoRepo: Repo = {
     return (await fetchDemoRequests()).find((r) => r.id === id && mine.has(r.shop_id)) ?? null;
   },
 
-  async setRequestStatus(id, status, orderId) {
+  async setRequestStatus(id, status) {
     const r = await demoRepo.getRequest(id);
     if (!r) throw new Error("Request not found");
     assertCan(load(), r.shop_id, "orders.create");
     const res = await fetch("/api/order-request", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status, orderId }),
+      body: JSON.stringify({ id, status }),
     });
     if (!res.ok) throw new Error("Could not update the request.");
   },
@@ -544,6 +608,7 @@ export const demoRepo: Repo = {
     db.events.push({ id: uid("ev"), order_id: o.id, from_status: o.order_status, to_status: status, changed_by: currentUser(db).id, created_at: new Date().toISOString() });
     o.order_status = status;
     save(db);
+    syncDemoTracking(o);
   },
 
   async recordPayment(orderId, amount, method: PaymentMethod) {
@@ -557,6 +622,7 @@ export const demoRepo: Repo = {
     db.payments.push({ id: uid("pay"), shop_id: o.shop_id, order_id: o.id, amount, method, received_by: currentUser(db).id, created_at: new Date().toISOString() });
     syncOrderMoney(db, o);
     save(db);
+    syncDemoTracking(o);
   },
 
   async notifyCustomer(orderId, type) {

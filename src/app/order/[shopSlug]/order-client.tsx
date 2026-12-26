@@ -1,17 +1,20 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, PackageSearch, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { Logo } from "@/components/ui";
 import { InstallAppButton } from "@/components/pwa/install-button";
 import { MyOrders } from "@/components/customer/my-orders";
-import { newRequestId, saveRequest as rememberRequest, type SavedRequest } from "@/lib/customer-history";
+import { newRequestId, saveRequest as rememberRequest, setRequestToken, type SavedRequest } from "@/lib/customer-history";
+import { AddPhotoButton, PhotoGrid } from "@/components/ui/photos";
+import { MAX_DELIVERY_DAYS, addDays, cleanDob, cleanWantedDate, todayIST } from "@/lib/dates";
+import { MAX_CUSTOMER_PHOTOS } from "@/lib/photos";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { buildCustomerRequestMessage } from "@/lib/messages";
 import { distanceKm, fill, isLatLng, mapsLink, quoteDelivery, type LatLng } from "@/lib/delivery";
-import { cn, formatCurrency, getWhatsAppUrl } from "@/lib/utils";
+import { cn, formatCurrency, formatDateShort, getWhatsAppUrl } from "@/lib/utils";
 import { SERVICE_TYPES, type PublicStorePayload, type ServiceType } from "@/lib/types/database";
 
 type Shop = PublicStorePayload["shop"];
@@ -50,6 +53,12 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   const [location, setLocation] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState<"idle" | "busy" | "fail">("idle");
   const [note, setNote] = useState("");
+  const [dob, setDob] = useState("");
+  const [wanted, setWanted] = useState(""); // delivery date picked by the customer; "" = the usual one
+  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const [photosLost, setPhotosLost] = useState(false);
+  const [token, setToken] = useState(""); // tracking link of the sent order
   const [error, setError] = useState("");
 
   // Returning customers don't retype their details.
@@ -61,6 +70,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
         setName(saved.name || "");
         setPhone(saved.phone || "");
         setAddress(saved.address || "");
+        setDob(cleanDob(saved.dob) ?? "");
         if (isLatLng(saved.location)) setLocation(saved.location);
         /* eslint-enable react-hooks/set-state-in-effect */
       }
@@ -68,6 +78,18 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       /* ignore broken storage */
     }
   }, []);
+
+  // Android app (android-customer): the phone's Back button goes one step back instead of leaving the order.
+  useEffect(() => {
+    if (sent || step === 1) return;
+    const onBack = (e: Event) => {
+      e.preventDefault(); // tells the app that Back was handled here
+      setError("");
+      setStep((s) => (s === 3 ? 2 : 1));
+    };
+    window.addEventListener("washdesk:back", onBack);
+    return () => window.removeEventListener("washdesk:back", onBack);
+  }, [step, sent]);
 
   const groups = useMemo(
     () =>
@@ -82,6 +104,15 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   // Home pick & drop charge (the server works it out again from the same rules when the order is saved).
   const rules = shop.delivery;
   const fast = pickup && express && rules.express_enabled;
+  // Usual delivery is after 2 days, Fast is the same day. The shop confirms either way.
+  const today = todayIST();
+  const wantedDate = (fast || wanted > today) && wanted ? wanted : fast ? today : addDays(today, 2);
+  const dayChoices = [
+    ...(fast ? [{ day: today, label: t("co.today") }] : []),
+    { day: addDays(today, 1), label: t("co.tomorrow") },
+    { day: addDays(today, 2), label: formatDateShort(addDays(today, 2)) },
+    { day: addDays(today, 3), label: formatDateShort(addDays(today, 3)) },
+  ];
   const km = pickup && location && shop.location ? distanceKm(shop.location, location) : null;
   const quote = quoteDelivery(rules, { subtotal: total, km, express: fast });
   const deliveryFee = pickup ? quote.delivery_fee : 0; // null = shop confirms
@@ -132,6 +163,8 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     if (forStep === 2) {
       if (name.trim().length < 2) return fail(t("co.errName"));
       if (!/^[6-9]\d{9}$/.test(phone)) return fail(t("co.errPhone"));
+      if (dob && !cleanDob(dob)) return fail(t("co.errDob"));
+      if (!cleanWantedDate(wantedDate)) return fail(t("co.errWanted"));
       if (address.trim().length < 5) return fail(t("co.errAddress"));
     }
     return true;
@@ -141,7 +174,9 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     return false;
   }
 
-  function waLink(): string {
+  const trackPath = (tok: string) => `/track/${encodeURIComponent(shop.slug)}/${tok}`;
+
+  function waLink(tok: string): string {
     const message = buildCustomerRequestMessage(shop.name, {
       name: name.trim(),
       phone,
@@ -154,12 +189,18 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       distanceKm: km,
       deliveryFee,
       expressFee,
+      wantedDate,
+      photoCount: photos.length,
+      trackUrl: tok ? window.location.origin + trackPath(tok) : undefined,
     });
     return getWhatsAppUrl(shop.phone, message);
   }
 
-  /** Save the request in the shop's app so staff see it even if WhatsApp is never sent. Never blocks WhatsApp. */
-  async function saveRequest(): Promise<boolean> {
+  /**
+   * Save the request in the shop's app so staff see it even if WhatsApp is never sent. Never blocks WhatsApp.
+   * Returns the order's tracking token, or null when it could not be saved.
+   */
+  async function saveRequest(historyId: string): Promise<string | null> {
     try {
       const res = await fetch("/api/order-request", {
         method: "POST",
@@ -174,11 +215,20 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
           location: pickup ? location : null,
           note: note.trim(),
           items: chosen.map((s) => ({ service_id: s.id, qty: qty[s.id] })),
+          dob: dob || null,
+          wanted_date: wantedDate,
+          photos: photos.map((p) => p.url),
         }),
       });
-      return res.ok;
+      if (!res.ok) return null;
+      const j: { token: string; photos: number } = await res.json();
+      setPhotosLost(j.photos < photos.length);
+      setRequestToken(historyId, j.token);
+      setToken(j.token);
+      setSaved(true);
+      return j.token;
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -186,14 +236,15 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     if (sending) return;
     setSending(true);
     try {
-      localStorage.setItem(SAVED_KEY, JSON.stringify({ name: name.trim(), phone, address: address.trim(), location }));
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ name: name.trim(), phone, address: address.trim(), location, dob }));
     } catch {
       /* private mode: fine */
     }
     // Remember it on this phone so "Your orders" can offer "Order again" (WhatsApp may still be unsent, that is fine).
+    const historyId = newRequestId();
     rememberRequest({
       kind: "request",
-      id: newRequestId(),
+      id: historyId,
       slug: shop.slug,
       at: new Date().toISOString(),
       pickup,
@@ -201,13 +252,12 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
       total: grandTotal,
       lines: chosen.map((s) => ({ service_id: s.id, item_name: s.item_name, service_type: s.service_type, qty: qty[s.id], price: s.price })),
     });
-    // Wait briefly for the save, but never leave the customer stuck on a slow network.
-    const ok = await Promise.race([saveRequest(), new Promise<boolean>((r) => setTimeout(() => r(false), 4000))]);
-    setSaved(ok);
+    // Wait for the save (the message carries its tracking link), but never leave the customer stuck on a slow network.
+    const tok = await Promise.race([saveRequest(historyId), new Promise<null>((r) => setTimeout(() => r(null), photos.length ? 25000 : 10000))]);
     setSent(true);
     setSending(false);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.location.assign(waLink());
+    window.location.assign(waLink(tok ?? ""));
   }
 
   /** "Order again": refill the cart from a past order (matching today's rate list), then jump to review. */
@@ -225,6 +275,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     }
     setQty(next);
     setNote("");
+    setWanted("");
     setPickup(past.pickup);
     setExpress(past.express === true);
     const detailsOk = name.trim().length >= 2 && /^[6-9]\d{9}$/.test(phone) && address.trim().length >= 5;
@@ -234,6 +285,10 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   function reset() {
     setQty({});
     setNote("");
+    setWanted("");
+    setPhotos([]);
+    setPhotosLost(false);
+    setToken("");
     setSent(false);
     setSaved(false);
     setStep(1);
@@ -320,9 +375,21 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                 <Check className="w-5 h-5" strokeWidth={3} /> {t("co.saved")}
               </p>
             )}
-            <p className="text-xl text-slate-700 leading-relaxed mb-6">{t("co.doneDesc")}</p>
+            <p className="text-xl text-slate-700 leading-relaxed mb-4">{t("co.doneDesc")}</p>
+            <p className="flex items-center justify-center gap-2 text-xl font-bold text-navy mb-6">
+              <CalendarDays className="w-6 h-6 text-gold-dark" /> {t("co.delivery")} {formatDateShort(wantedDate)}
+            </p>
+            {photosLost && <p role="alert" className="mb-4 rounded-xl bg-amber-50 text-amber-900 text-lg p-3">{t("co.photosLost")}</p>}
+            {token && (
+              <a
+                href={trackPath(token)}
+                className="mb-3 flex items-center justify-center gap-3 w-full rounded-2xl bg-primary text-white text-xl font-bold py-5 active:scale-[0.99]"
+              >
+                <PackageSearch className="w-7 h-7" /> {t("co.trackLive")}
+              </a>
+            )}
             <a
-              href={waLink()}
+              href={waLink(token)}
               className="flex items-center justify-center gap-3 w-full rounded-2xl bg-[#25D366] text-white text-xl font-bold py-5 active:scale-[0.99]"
             >
               <MessageCircle className="w-7 h-7" /> {t("co.openAgain")}
@@ -461,6 +528,21 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                 </div>
 
                 <div>
+                  <label htmlFor="co-dob" className={labelCls}>{t("co.dob")}</label>
+                  <input
+                    id="co-dob"
+                    type="date"
+                    className={cn(fieldCls, "min-h-16 appearance-none")}
+                    min="1900-01-01"
+                    max={addDays(today, -1)}
+                    autoComplete="bday"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                  />
+                  <p className="mt-2 text-base text-slate-600">🎂 {t("co.dobHint")}</p>
+                </div>
+
+                <div>
                   <p className={labelCls}>{t("co.how")}</p>
                   <div className="grid gap-3">
                     {[
@@ -583,6 +665,54 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                 </div>
 
                 <div>
+                  <p className={labelCls}>{t("co.wanted")}</p>
+                  <div className={cn("grid gap-2", fast ? "grid-cols-4" : "grid-cols-3")}>
+                    {dayChoices.map((d) => (
+                      <button
+                        key={d.day}
+                        type="button"
+                        onClick={() => setWanted(d.day)}
+                        aria-pressed={wantedDate === d.day}
+                        className={cn(
+                          "rounded-2xl border-2 px-1 py-4 text-lg font-bold leading-tight cursor-pointer",
+                          wantedDate === d.day ? "border-primary bg-sky-50 text-navy" : "border-slate-300 text-slate-700"
+                        )}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                  <label htmlFor="co-wanted" className="block mt-3 mb-1.5 text-base font-semibold text-slate-600">{t("co.otherDate")}</label>
+                  <input
+                    id="co-wanted"
+                    type="date"
+                    className={cn(fieldCls, "min-h-16 appearance-none")}
+                    min={fast ? today : addDays(today, 1)}
+                    max={addDays(today, MAX_DELIVERY_DAYS)}
+                    value={wantedDate}
+                    onChange={(e) => setWanted(e.target.value)}
+                  />
+                  <p className="mt-2 text-base text-slate-600">{t("co.wantedHint")}</p>
+                </div>
+
+                <div>
+                  <p className={labelCls}>{t("co.photos")}</p>
+                  <PhotoGrid photos={photos} onRemove={(id) => setPhotos((l) => l.filter((p) => p.id !== id))} className="mb-3 gap-3" />
+                  <AddPhotoButton
+                    room={MAX_CUSTOMER_PHOTOS - photos.length}
+                    label={t("co.addPhoto")}
+                    onError={setPhotoError}
+                    onAdd={(urls) => {
+                      setPhotoError("");
+                      setPhotos((l) => [...l, ...urls.map((url) => ({ id: newRequestId(), url }))].slice(0, MAX_CUSTOMER_PHOTOS));
+                    }}
+                    className="w-full rounded-2xl border-2 border-dashed border-slate-400 text-navy text-lg font-bold px-3 py-4"
+                  />
+                  {photoError && <p role="alert" className="mt-2 rounded-xl bg-red-50 text-red-700 text-base p-3">{photoError}</p>}
+                  <p className="mt-2 text-base text-slate-600">{t("co.photosHint")}</p>
+                </div>
+
+                <div>
                   <label htmlFor="co-address" className={labelCls}>{t("co.address")}</label>
                   <textarea
                     id="co-address"
@@ -654,6 +784,10 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
                     {fast && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 text-sm font-bold px-2 py-0.5 align-middle"><Zap className="w-4 h-4" /> {t("dl.fastTag")}</span>}
                   </p>
                   <p className="text-slate-600">{address}</p>
+                  <p className="flex items-center gap-2 font-bold text-navy pt-1">
+                    <CalendarDays className="w-5 h-5 text-gold-dark shrink-0" /> {t("co.delivery")} {formatDateShort(wantedDate)}
+                  </p>
+                  <PhotoGrid photos={photos} className="pt-2" />
                   {note && <p className="text-slate-600 italic">“{note}”</p>}
                 </div>
                 <button
