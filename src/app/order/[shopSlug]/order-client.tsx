@@ -69,6 +69,21 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     }
   }, []);
 
+  // Items picked on the shop's website arrive as ?items=<serviceId>:<qty>,... and pre-fill the cart.
+  useEffect(() => {
+    const items = new URLSearchParams(window.location.search).get("items");
+    if (!items) return;
+    const next: Record<string, number> = {};
+    for (const part of items.split(",").slice(0, 100)) {
+      const cut = part.lastIndexOf(":");
+      const id = part.slice(0, cut);
+      const n = Math.min(99, Math.floor(Number(part.slice(cut + 1))));
+      if (n > 0 && services.some((s) => s.id === id)) next[id] = n;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (Object.keys(next).length) setQty(next);
+  }, [services]);
+
   const groups = useMemo(
     () =>
       SERVICE_TYPES.map((type) => ({ type, items: services.filter((s) => s.service_type === type) })).filter((g) => g.items.length > 0),

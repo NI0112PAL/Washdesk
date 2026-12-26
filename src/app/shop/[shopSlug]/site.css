@@ -1,0 +1,232 @@
+/* Customer website (/shop/<slug>). Everything is scoped under .ws so the app's own styles stay untouched. */
+.ws {
+  --ink: #0b2250;
+  --gold: #e3b565;
+  --marigold: #f2990f;
+  --rani: #c4125c;
+  --sky: #d3e9fb;
+  --paper: #f4f9fe;
+  --edge: clamp(20px, 5vw, 84px);
+  position: relative;
+  color: var(--ink);
+  background: var(--paper);
+  font: 500 1.0625rem/1.55 var(--font-ws-text), system-ui, sans-serif;
+  overflow-x: clip;
+}
+.ws :is(h1, h2) {
+  font-family: var(--font-ws-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 100%;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ws h2 { font-size: clamp(2.1rem, 4.6vw, 4.4rem); }
+.ws :is(a, button, input):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 12px; }
+.ws :is(section[id]) { scroll-margin-top: 0; }
+.ws-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.ws-skip { position: fixed; left: 12px; top: -80px; z-index: 100; padding: 12px 18px; background: #fff; border-radius: 12px; }
+.ws-skip:focus { top: 12px; }
+
+html.ws-cursor-on .ws, html.ws-cursor-on .ws * { cursor: none; }
+html.ws-cursor-on .ws :is(input, textarea, select) { cursor: auto; }
+.ws-cursor { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+
+/* ---------- buttons ---------- */
+.ws-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px;
+  border-radius: 99px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1), background-color 0.2s, color 0.2s;
+}
+.ws-btn:hover { transform: scale(1.045); }
+.ws-btn:active { transform: scale(0.97); }
+.ws-btn-lg { min-height: 58px; padding: 0 30px; font-size: 1.125rem; }
+.ws-btn-xl { min-height: 84px; padding: 0 48px; font-size: clamp(1.3rem, 2.4vw, 1.9rem); }
+.ws-btn-gold { background: linear-gradient(160deg, #f8dfa8, #dfa648); color: var(--ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 6px 18px rgb(11 34 80 / 0.22); }
+.ws-btn-clear { color: #fff; background: rgb(11 34 80 / 0.28); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6); backdrop-filter: blur(8px); }
+.ws-btn-navy { background: var(--ink); color: #fff; }
+.ws-btn-line { box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* ---------- liquid glass ---------- */
+.ws-glass {
+  position: relative;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.12) 45%, rgb(255 255 255 / 0.24));
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.85), inset 1.5px 0 1px rgb(255 255 255 / 0.35),
+    inset 0 -1.5px 1px rgb(255 255 255 / 0.4), inset 0 0 22px rgb(255 255 255 / 0.22), 0 18px 50px rgb(11 34 80 / 0.22);
+}
+.ws-glass-defs { position: absolute; }
+
+/* ---------- nav ---------- */
+.ws-nav { position: fixed; inset: 14px 0 auto; z-index: 50; padding: 0 clamp(12px, 3vw, 40px); pointer-events: none; }
+.ws-nav-glass { display: flex; align-items: center; gap: 24px; max-width: 1080px; margin: 0 auto; padding: 7px 7px 7px 14px; pointer-events: auto; background: linear-gradient(150deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.5)); }
+.ws-brand { display: flex; align-items: center; gap: 10px; font: 800 1.3rem var(--font-outfit), sans-serif; letter-spacing: -0.02em; }
+.ws-brand img { border-radius: 9px; }
+.ws-brand b { font-weight: 800; color: #0276b3; }
+.ws-nav nav { display: flex; gap: 4px; margin-inline: auto; }
+.ws-nav nav a { padding: 10px 14px; border-radius: 99px; font-weight: 600; }
+.ws-nav nav a:hover { background: rgb(255 255 255 / 0.6); }
+
+/* ---------- hero + shirt journey ---------- */
+.ws-journey { height: 860vh; position: relative; }
+.ws-j-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--marigold); }
+.ws-j-video { --r: 150vmax; position: absolute; inset: 0; clip-path: circle(var(--r) at 50% 50%); z-index: 2; background: #4f8ac4; }
+.ws-j-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ws-hero-copy { position: absolute; left: var(--edge); top: clamp(100px, 14.5vh, 170px); width: min(620px, 100% - var(--edge) * 2); color: #fff; }
+.ws-hero-copy h1 { font-size: clamp(2.9rem, 5.7vw, 5.8rem); font-stretch: 112%; line-height: 0.94; text-shadow: 0 2px 30px rgb(10 50 110 / 0.35); }
+.ws-hero-copy p { margin: 22px 0 28px; max-width: 30ch; font-size: clamp(1.1rem, 1.5vw, 1.35rem); text-shadow: 0 1px 12px rgb(10 50 110 / 0.5); }
+.ws-porthole { position: absolute; z-index: 3; left: 50%; top: 50%; width: 76vmin; height: 76vmin; margin: -38vmin 0 0 -38vmin; visibility: hidden; pointer-events: none; filter: drop-shadow(0 18px 30px rgb(60 25 0 / 0.35)); }
+.ws-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.ws-words { position: absolute; inset: 0; z-index: 1; }
+.ws-word {
+  --wd: 100; position: absolute; left: 0; right: 0; top: 50%; translate: 0 -54%; text-align: center; white-space: nowrap; visibility: hidden;
+  font: 900 clamp(4.4rem, 19.5vw, 25rem) / 1 var(--font-ws-display), sans-serif; font-stretch: calc(var(--wd) * 1%); letter-spacing: -0.045em; color: #fff;
+}
+.ws-word-2 { color: var(--ink); }
+.ws-word-4 { color: var(--gold); }
+.ws-caps { position: absolute; z-index: 5; left: var(--edge); bottom: clamp(28px, 7vh, 72px); width: min(400px, 100% - var(--edge) * 2); height: 0; }
+.ws-cap { position: absolute; left: 0; bottom: 0; visibility: hidden; color: #fff; }
+.ws-cap h2 { font-size: clamp(1.7rem, 2.5vw, 2.5rem); margin-bottom: 10px; }
+.ws-cap-0, .ws-cap-2 { color: var(--ink); }
+.ws-steps { position: absolute; z-index: 5; right: var(--edge); bottom: clamp(28px, 7vh, 72px); display: grid; justify-items: end; visibility: hidden; color: var(--ink); }
+.ws-steps button { --on: 0; display: flex; align-items: center; gap: 12px; padding: 7px 0; color: inherit; font-weight: 700; cursor: pointer; }
+.ws-steps button span { opacity: calc(0.75 + var(--on) * 0.25); }
+.ws-steps button::after { content: ""; height: 5px; border-radius: 9px; background: currentcolor; width: calc(14px + var(--on) * 44px); opacity: calc(0.6 + var(--on) * 0.4); }
+
+/* ---------- services rail ---------- */
+.ws-rail { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; background: linear-gradient(#bcdefa, #e6f3fe 75%); }
+.ws-rail-bar { position: absolute; left: -2%; right: -2%; top: 110px; height: 13px; border-radius: 9px; background: linear-gradient(#fbe9c0, #dca347 45%, #a56d1c); box-shadow: 0 14px 20px rgb(11 34 80 / 0.16); }
+.ws-rail-track { position: relative; display: flex; gap: clamp(20px, 3vw, 52px); width: max-content; padding: 98px var(--edge) 40px; }
+.ws-rail-intro { width: min(520px, 78vw); padding-top: 90px; }
+.ws-rail-intro p { margin-top: 18px; font-size: 1.2rem; }
+.ws-hung { width: min(380px, 74vw); transform-origin: 50% 14px; will-change: transform; }
+.ws-hook { display: block; width: 50px; height: 70px; margin: 0 auto -3px; }
+.ws-card { position: relative; display: block; width: 100%; height: min(66vh, 560px); overflow: hidden; border-radius: 30px 30px 8px 8px; text-align: left; color: #fff; cursor: pointer; box-shadow: 0 24px 44px rgb(11 34 80 / 0.22); }
+.ws-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ws-card:hover img { transform: scale(1.06); }
+.ws-card-text { position: absolute; inset: auto 0 0; display: grid; gap: 4px; padding: 64px 24px 22px; background: linear-gradient(transparent, rgb(8 24 60 / 0.84) 58%); }
+.ws-card-text strong { font: 800 2rem/1.05 var(--font-ws-display), sans-serif; letter-spacing: -0.02em; }
+.ws-card-text em { margin-top: 6px; font-style: normal; font-weight: 700; color: #f8dfa8; }
+
+/* ---------- stain ---------- */
+.ws-stain { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #dfe6ee; }
+.ws-stain-box, .ws-stain-box :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ws-stain-box img { object-fit: cover; }
+.ws-stain-box canvas { touch-action: pan-y; }
+.ws-stain-text { position: absolute; left: var(--edge); bottom: clamp(36px, 9vh, 90px); max-width: 640px; display: grid; justify-items: start; gap: 22px; pointer-events: none; }
+.ws-stain-text > :is(a, button) { pointer-events: auto; }
+.ws-stain-text h2 { font-size: clamp(2.4rem, 5.6vw, 5.4rem); }
+
+/* ---------- prices ---------- */
+.ws-rates { padding: clamp(80px, 12vh, 140px) var(--edge); background: var(--rani) url("/site/saree.webp") center / cover; }
+@media (min-width: 900px) { .ws-rates { background-attachment: fixed; } }
+.ws-rates-glass { max-width: 1040px; margin: 0 auto; padding: clamp(24px, 4vw, 52px); color: #fff; background: linear-gradient(150deg, rgb(70 4 36 / 0.62), rgb(70 4 36 / 0.46)); }
+.ws-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 20px; }
+.ws-tabs button { min-height: 44px; padding: 0 18px; border-radius: 99px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.5); }
+.ws-tabs button[aria-pressed="true"] { background: #fff; color: #7c0a3c; }
+.ws-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 36px; min-height: 236px; align-content: start; }
+.ws-items li { display: flex; align-items: center; gap: 14px; min-height: 76px; border-bottom: 1px solid rgb(255 255 255 / 0.25); }
+.ws-item-icon { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 15px; background: rgb(255 255 255 / 0.92); }
+.ws-item-name { flex: 1; font-weight: 600; line-height: 1.3; }
+.ws-item-name small { display: block; font-size: 1rem; font-weight: 500; }
+.ws-qty { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.ws-qty b { min-width: 1.4em; text-align: center; }
+.ws-qty button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.65); }
+.ws-qty button:last-child { background: #fff; color: #7c0a3c; }
+.ws-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; font-size: 1.15rem; }
+.ws-total b { font: 800 2.3rem/1 var(--font-ws-display), sans-serif; margin-right: 4px; }
+.ws-rates-none { margin: 22px 0; max-width: 46ch; }
+
+/* ---------- pickup distance ---------- */
+.ws-dist { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 24px; min-height: 100vh; padding: 96px var(--edge) 48px 0; background: var(--ink); color: #fff; overflow: hidden; }
+.ws-map-wrap { perspective: 900px; }
+.ws-map { width: 118%; margin-left: -14%; transform: rotateX(56deg) rotateZ(-18deg); filter: drop-shadow(0 50px 40px rgb(0 0 0 / 0.4)); overflow: visible; }
+.ws-map circle, .ws-map line { transition: r 0.5s cubic-bezier(0.2, 1.3, 0.4, 1), cx 0.2s, cy 0.2s; }
+.ws-free { fill: rgb(125 211 252 / 0.55); stroke: #7dd3fc; stroke-width: 2; }
+.ws-fee { margin: 20px 0 14px; font: 800 clamp(4.2rem, 7.6vw, 7.4rem) / 0.95 var(--font-ws-display), sans-serif; letter-spacing: -0.03em; color: var(--gold); font-variant-numeric: tabular-nums; }
+.ws-fee span { display: block; margin-top: 12px; min-height: 3em; max-width: 34ch; font: 500 1.125rem/1.5 var(--font-ws-text), sans-serif; letter-spacing: 0; color: #fff; }
+.ws-range { display: block; max-width: 460px; font-weight: 700; }
+.ws-range input { appearance: none; display: block; width: 100%; height: 44px; background: none; cursor: grab; }
+.ws-range input::-webkit-slider-runnable-track { height: 8px; border-radius: 9px; background: rgb(255 255 255 / 0.28); }
+.ws-range input::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; margin-top: -13px; border-radius: 50%; background: #f43f8e; border: 4px solid #fff; }
+.ws-range input::-moz-range-track { height: 8px; border-radius: 9px; background: rgb(255 255 255 / 0.28); }
+.ws-range input::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #f43f8e; border: 4px solid #fff; }
+.ws-checks { display: grid; gap: 6px; margin: 6px 0 22px; }
+.ws-checks label { display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
+.ws-checks input { width: 22px; height: 22px; accent-color: var(--gold); }
+
+/* ---------- app ---------- */
+.ws-app { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 6vw, 100px); padding: 120px var(--edge); background: var(--marigold); overflow: hidden; }
+.ws-app-text { max-width: 540px; order: -1; justify-self: end; }
+.ws-app dl { display: grid; gap: 18px; margin: 30px 0 34px; }
+.ws-app dt { font-weight: 700; font-size: 1.2rem; }
+.ws-small { margin-top: 18px; max-width: 46ch; }
+.ws-phone-wrap { perspective: 1300px; }
+.ws-phone { width: min(330px, 74vw); aspect-ratio: 9 / 19; margin: 0 auto; padding: 11px; border-radius: 52px; background: linear-gradient(140deg, #24407c, #060f28 55%, #1b3161); box-shadow: inset 0 0 0 2px #6b83b8, -34px 50px 70px rgb(90 45 0 / 0.45); transform: rotateY(-18deg) rotateX(8deg); }
+.ws-phone > div { height: 100%; overflow: hidden; border-radius: 42px; background: #04080c; }
+.ws-phone img { width: 100%; height: auto; }
+
+/* ---------- finale ---------- */
+.ws-final { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 40px; padding: 120px var(--edge) 28px; overflow: hidden; color: #fff; text-align: center; background: #2f6fb5; }
+.ws-final > * { position: relative; }
+.ws-final-bg { position: absolute; inset: -14% 0; background: url("/site/finale.webp") center / cover; }
+.ws-final h2 { font-size: clamp(3rem, 10.4vw, 11rem); line-height: 0.92; text-shadow: 0 4px 40px rgb(10 50 110 / 0.4); }
+.ws-final-line { --wd: 110; display: block; white-space: nowrap; font-stretch: calc(var(--wd) * 1%); }
+.ws-final-glass { display: grid; justify-items: center; gap: 22px; padding: clamp(24px, 4vw, 44px); color: var(--ink); background: linear-gradient(150deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.42)); }
+.ws-final address { font-style: normal; display: grid; }
+.ws-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ws-contact a { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 99px; font-weight: 700; }
+.ws-contact a:hover { background: rgb(255 255 255 / 0.6); }
+.ws-final footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; font-size: 1rem; text-shadow: 0 1px 8px rgb(10 40 90 / 0.8); }
+.ws-final footer a { text-decoration: underline; text-underline-offset: 4px; }
+
+.ws-bar { display: none; }
+
+/* ---------- phones ---------- */
+@media (max-width: 899px) {
+  /* before the hero ends: logo + order button; after it the order button moves to the bottom bar and links take its place */
+  .ws-nav nav { display: none; margin-inline: auto 0; gap: 0; }
+  .ws-nav nav a { padding: 10px 11px; font-size: 1rem; }
+  .ws-nav-glass > .ws-btn { min-height: 44px; padding: 0 18px; margin-left: auto; }
+  .ws-nav[data-past] nav { display: flex; }
+  .ws-nav[data-past] :is(.ws-nav-glass > .ws-btn, .ws-brand span) { display: none; }
+  .ws-journey { height: 700vh; }
+  .ws-j-video video { object-position: 62% 50%; }
+  .ws-hero-copy { top: 96px; }
+  .ws-word { top: 18%; font-size: 19vw; }
+  .ws-caps { bottom: 104px; }
+  .ws-steps { top: 40%; bottom: auto; right: 10px; }
+  .ws-steps button { min-height: 32px; padding: 0; }
+  .ws-steps button span { position: absolute; opacity: 0; }
+  .ws-steps button::after { width: calc(8px + var(--on) * 14px); }
+  .ws-rail { min-height: 0; padding-bottom: 60px; }
+  .ws-rail-intro { width: 76vw; }
+  .ws-rail-track { width: 100%; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .ws-rail-track > li { flex: none; scroll-snap-align: center; }
+  .ws-card { height: 440px; }
+  .ws-stain-text { bottom: 110px; }
+  .ws-rates { padding-inline: 12px; }
+  .ws-rates-glass { padding: 28px 18px; }
+  .ws-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -18px; padding-inline: 18px; }
+  .ws-tabs button { flex: none; }
+  .ws-items { grid-template-columns: 1fr; }
+  .ws-dist { grid-template-columns: 1fr; padding: 40px var(--edge) 80px; }
+  .ws-map { width: 116%; margin: 0 -8%; }
+  .ws-app { grid-template-columns: 1fr; padding-block: 90px 60px; }
+  .ws-app-text { justify-self: start; }
+  .ws-final { padding-bottom: 104px; }
+  .ws-bar { display: block; position: fixed; z-index: 49; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); translate: 0 160%; visibility: hidden; transition: translate 0.4s cubic-bezier(0.2, 1, 0.3, 1), visibility 0.4s; }
+  .ws-bar[data-on] { translate: 0 0; visibility: visible; }
+  .ws-bar .ws-btn { width: 100%; min-height: 58px; font-size: 1.125rem; }
+  .ws-nav-glass > .ws-btn { font-size: 0.95rem; }
+}
+
+@media (max-width: 899px), (prefers-reduced-motion: reduce) {
+  .ws-rail-track { max-width: 100%; overflow-x: auto; }
+  .ws-rail-track > li { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-btn, .ws-card img, .ws-map circle { transition: none; }
+}

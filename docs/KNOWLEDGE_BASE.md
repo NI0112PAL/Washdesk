@@ -23,6 +23,7 @@ Laundry & dry-cleaning POS/SaaS. Next.js 16 (App Router) + React 19 + Tailwind 4
 | `/orders/[id]/print` | 80mm thermal bill + garment tags (QR) |
 | `/settings` | Shop details, UPI, WhatsApp key, rate list CRUD |
 | `/super-admin` | Orgs, stores, plans management (super_admin role) |
+| `/shop/[shopSlug]` | Public customer website (3D scroll site, live prices, links to `/order`). Code in `components/site`, media in `public/site` |
 | `/track/[shopSlug]/[orderNumber]` | Public SSR order tracking + UPI pay |
 | `/api/notify-whatsapp` | Builds message; AiSensy API if key set, else returns wa.me link |
 
