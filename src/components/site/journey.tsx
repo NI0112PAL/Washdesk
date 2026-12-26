@@ -70,7 +70,7 @@ export function Journey({ orderHref }: { orderHref: string }) {
       tl.to(".ws-hero-copy", { yPercent: -30, autoAlpha: 0, duration: 0.5 }, 0.08)
         .fromTo(".ws-j-video", { "--r": "150vmax" }, { "--r": "31vmin", duration: 1, ease: "power2.out" }, 0)
         .fromTo(".ws-porthole", { scale: 5, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1, ease: "power2.out" }, 0)
-        .to(video, { scale: 0.72, duration: 1, ease: "power2.out" }, 0)
+        .to(video, { scale: 0.74, duration: 0.35 }, 0.7) // only once the porthole is smaller than the shrunken video
         .to(".ws-j-video", { "--r": "0vmin", duration: 0.45, ease: "power2.in" }, 1.05)
         .to(".ws-porthole", { scale: 0, rotation: 120, duration: 0.45, ease: "power2.in" }, 1.05)
         .to(s, { enter: 1, duration: 0.6, ease: "back.out(1.5)" }, 1.02);
@@ -85,7 +85,7 @@ export function Journey({ orderHref }: { orderHref: string }) {
         const [a, b] = step.at;
         const last = i === STEPS.length - 1;
         if (i > 0) {
-          tl.to(".ws-j-stage", { backgroundColor: step.bg, duration: 0.6 }, a - 0.5);
+          tl.to(".ws-j-stage", { backgroundColor: step.bg, duration: 0.24 }, a - 0.35);
           tl.to(".ws-steps", { color: step.ink, duration: 0.3 }, a - 0.3);
         }
         // words arrive squeezed and get pulled flat
