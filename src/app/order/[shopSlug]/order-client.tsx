@@ -574,13 +574,18 @@ export function OrderClient({ data }: { data: PublicStorePayload }) {
             </div>
 
             <aside className="wo-card wo-side" aria-label={t("co.bag")}>
-              {step < 3 && (
-                <>
-                  <h2>{t("co.bag")}</h2>
-                  {count ? bill : <p className="wo-lead">{t("co.bagEmpty")}</p>}
-                </>
+              <h2>{t("co.bag")}{count > 0 && <span>{count} {t("co.items")}</span>}</h2>
+              {step === 3 ? (
+                <p className="wo-side-total"><span>{t("co.estTotal")}</span><b>{rupees(grandTotal)}</b></p>
+              ) : count ? (
+                bill
+              ) : (
+                <p className="wo-lead">{t("co.bagEmpty")}</p>
               )}
-              {actions}
+              <div>{actions}</div>
+              {step === 1 && count === 0 && ruleLines.length > 0 && (
+                <ul className="wo-rules">{ruleLines.map((line) => <li key={line}><Check size={20} strokeWidth={3} /> {line}</li>)}</ul>
+              )}
             </aside>
           </>
         )}
