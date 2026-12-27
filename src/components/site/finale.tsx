@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { Motion } from "./motion";
 import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { mapsLink } from "@/lib/delivery";
 import { getWhatsAppUrl } from "@/lib/utils";
@@ -11,7 +12,7 @@ import { Clip } from "./clip";
 import { Glass } from "./glass";
 import type { SiteShop } from "./site";
 
-export function Finale({ shop, orderHref }: { shop: SiteShop; orderHref: string }) {
+export function Finale({ shop, orderHref, motion }: { shop: SiteShop; orderHref: string; motion: Motion }) {
   const rootRef = useRef<HTMLElement>(null);
   const digits = shop.phone.replace(/\D/g, "");
   const hasPhone = digits.length >= 10;
@@ -21,23 +22,22 @@ export function Finale({ shop, orderHref }: { shop: SiteShop; orderHref: string 
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || motion !== "full") return;
     gsap.registerPlugin(ScrollTrigger);
-    const mm = gsap.matchMedia(root);
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    const ctx = gsap.context(() => {
       gsap.fromTo(".ws-final-line", { "--wd": 50 }, {
         "--wd": 112, ease: "none", scrollTrigger: { trigger: root, start: "top 75%", end: "top 5%", scrub: 0.6 },
       });
       gsap.fromTo(".ws-final-bg", { yPercent: -12 }, {
         yPercent: 6, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom bottom", scrub: true },
       });
-    });
-    return () => mm.revert();
-  }, []);
+    }, root);
+    return () => ctx.revert();
+  }, [motion]);
 
   return (
     <section ref={rootRef} className="ws-final">
-      <Clip name="finale" className="ws-final-bg" />
+      <Clip motion={motion} name="finale" className="ws-final-bg" />
       <h2>
         <span className="ws-final-line">Your clothes.</span>
         <span className="ws-final-line">Our problem.</span>

@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SERVICE_TYPES, type ServiceType } from "@/lib/types/database";
 import { formatCurrency } from "@/lib/utils";
 import { Clip } from "./clip";
+import type { Motion } from "./motion";
 import type { SiteService } from "./site";
 
 const INFO: Record<ServiceType, { img: string; text: string; moving?: boolean }> = {
@@ -19,7 +20,7 @@ const INFO: Record<ServiceType, { img: string; text: string; moving?: boolean }>
 };
 
 /** Services as clothes on a rail: the rail slides sideways as you scroll and the cards swing with your speed. */
-export function Rail({ services, onPick }: { services: SiteService[]; onPick: (type: string) => void }) {
+export function Rail({ services, onPick, motion }: { services: SiteService[]; motion: Motion; onPick: (type: string) => void }) {
   const rootRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
 
@@ -31,11 +32,11 @@ export function Rail({ services, onPick }: { services: SiteService[]; onPick: (t
 
   useEffect(() => {
     const root = rootRef.current, track = trackRef.current;
-    if (!root || !track) return;
+    if (!root || !track || motion !== "full") return;
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia(root);
     // Phones swipe the rail sideways themselves (see the stylesheet).
-    mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(min-width: 900px)", () => {
       const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
       const swing = gsap.quickTo(".ws-hung", "rotation", { duration: 0.9, ease: "elastic.out(1, 0.35)" });
       gsap.to(track, {
@@ -53,7 +54,7 @@ export function Rail({ services, onPick }: { services: SiteService[]; onPick: (t
         },
       });
     });
-    mm.add("(max-width: 899px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(max-width: 899px)", () => {
       const swing = gsap.quickTo(".ws-hung", "rotation", { duration: 0.9, ease: "elastic.out(1, 0.35)" });
       let last = track.scrollLeft, timer = 0;
       const on = () => {
@@ -69,7 +70,7 @@ export function Rail({ services, onPick }: { services: SiteService[]; onPick: (t
       };
     });
     return () => mm.revert();
-  }, [cards]);
+  }, [cards, motion]);
 
   return (
     <section ref={rootRef} id="services" className="ws-rail">
@@ -86,7 +87,7 @@ export function Rail({ services, onPick }: { services: SiteService[]; onPick: (t
             </svg>
             <button type="button" className="ws-card" onClick={() => onPick(c.type)}>
               {INFO[c.type].moving
-                ? <Clip name={INFO[c.type].img} />
+                ? <Clip motion={motion} name={INFO[c.type].img} />
                 : <Image src={`/site/${INFO[c.type].img}.webp`} alt="" width={900} height={1200} loading="lazy" />}
               <span className="ws-card-text">
                 <strong>{c.type}</strong>

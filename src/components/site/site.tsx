@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Pause, Play } from "lucide-react";
 import type { PublicStorePayload } from "@/lib/types/database";
 import { AppSection } from "./app-section";
 import { Distance } from "./distance";
 import { Finale } from "./finale";
 import { Glass } from "./glass";
 import { Journey } from "./journey";
+import { readMotion, saveMotion, type Motion } from "./motion";
 import { Rail } from "./rail";
 import { Rates } from "./rates";
 import { Stain } from "./stain";
@@ -23,6 +25,17 @@ export function CustomerSite({ shop, services }: { shop: SiteShop; services: Sit
   const [serviceType, setServiceType] = useState<string | null>(null);
   const [past, setPast] = useState(false); // past the hero: show the phone order bar
 
+  const [motion, setMotion] = useState<Motion | null>(null); // unknown until the browser has been asked
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the server cannot know this visitor's setting
+  useEffect(() => setMotion(readMotion()), []);
+  const toggleMotion = () => {
+    const next = motion === "full" ? "still" : "full";
+    saveMotion(next);
+    setMotion(next);
+  };
+  const m = motion ?? "still";
+
   useEffect(() => {
     const onScroll = () => setPast(window.scrollY > window.innerHeight * 0.8);
     onScroll();
@@ -36,9 +49,9 @@ export function CustomerSite({ shop, services }: { shop: SiteShop; services: Sit
   };
 
   return (
-    <div className="ws">
+    <div className="ws" data-motion={m}>
       <a className="ws-skip" href="#services">Skip to services</a>
-      <ThreadCursor />
+      <ThreadCursor motion={m} />
 
       <header className="ws-nav" data-past={past || undefined}>
         <Glass className="ws-nav-glass" radius={30}>
@@ -57,14 +70,20 @@ export function CustomerSite({ shop, services }: { shop: SiteShop; services: Sit
       </header>
 
       <main id="top">
-        <Journey orderHref={orderHref} />
-        <Rail services={services} onPick={pickService} />
+        <Journey motion={m} orderHref={orderHref} />
+        <Rail motion={m} services={services} onPick={pickService} />
         <Stain orderHref={orderHref} />
         <Rates services={services} type={serviceType} onType={setServiceType} orderHref={orderHref} />
-        <Distance rules={shop.delivery} orderHref={orderHref} />
-        <AppSection orderHref={orderHref} />
-        <Finale shop={shop} orderHref={orderHref} />
+        <Distance rules={shop.delivery} motion={m} orderHref={orderHref} />
+        <AppSection motion={m} orderHref={orderHref} />
+        <Finale shop={shop} motion={m} orderHref={orderHref} />
       </main>
+
+      {motion && (
+        <button type="button" className="ws-motion" onClick={toggleMotion} aria-label={motion === "full" ? "Pause motion" : undefined}>
+          {motion === "full" ? <Pause size={18} /> : <><Play size={18} /> {motion === "calm" ? "Turn on full motion" : "Play motion"}</>}
+        </button>
+      )}
 
       <div className="ws-bar" data-on={past || undefined}>
         <Link className="ws-btn ws-btn-gold" href={orderHref} tabIndex={past ? undefined : -1}>Order a pickup</Link>

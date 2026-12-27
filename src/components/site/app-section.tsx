@@ -5,17 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { Motion } from "./motion";
 
 /** The customer ordering app, shown on a phone that turns to face you. */
-export function AppSection({ orderHref }: { orderHref: string }) {
+export function AppSection({ orderHref, motion }: { orderHref: string; motion: Motion }) {
   const rootRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || motion !== "full") return;
     gsap.registerPlugin(ScrollTrigger);
-    const mm = gsap.matchMedia(root);
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    const ctx = gsap.context(() => {
       gsap.fromTo(".ws-phone", { rotateY: -58, rotateX: 18, rotateZ: 9, y: 120 }, {
         rotateY: 24, rotateX: 5, rotateZ: -3, y: -40, ease: "none",
         scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.8 },
@@ -24,9 +24,9 @@ export function AppSection({ orderHref }: { orderHref: string }) {
         yPercent: -30, ease: "none",
         scrollTrigger: { trigger: root, start: "top 40%", end: "bottom 60%", scrub: 0.8 },
       });
-    });
-    return () => mm.revert();
-  }, []);
+    }, root);
+    return () => ctx.revert();
+  }, [motion]);
 
   return (
     <section ref={rootRef} id="app" className="ws-app">

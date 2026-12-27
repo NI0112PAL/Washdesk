@@ -188,6 +188,7 @@ html.ws-cursor-on .ws :is(input, textarea, select) { cursor: auto; }
 .ws-final footer a { text-decoration: underline; text-underline-offset: 4px; }
 
 .ws-bar { display: none; }
+.ws-motion { position: fixed; z-index: 48; left: 14px; bottom: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 42px; min-height: 42px; padding: 0 12px; border-radius: 99px; font-size: 1rem; font-weight: 700; color: var(--ink); background: rgb(255 255 255 / 0.82); box-shadow: 0 4px 16px rgb(11 34 80 / 0.25); cursor: pointer; }
 
 /* ---------- phones ---------- */
 @media (max-width: 899px) {
@@ -198,7 +199,8 @@ html.ws-cursor-on .ws :is(input, textarea, select) { cursor: auto; }
   .ws-nav[data-past] nav { display: flex; }
   .ws-nav[data-past] :is(.ws-nav-glass > .ws-btn, .ws-brand span) { display: none; }
   .ws-journey { height: 820vh; }
-  .ws-hero-copy { bottom: 40px; }
+  .ws-hero-copy { bottom: 84px; }
+  .ws-motion { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-width: 58px; min-height: 58px; }
   .ws-cap h2 { font-size: 19vw; }
   .ws-caps { bottom: 104px; }
   .ws-steps { display: none; }
@@ -226,16 +228,13 @@ html.ws-cursor-on .ws :is(input, textarea, select) { cursor: auto; }
   .ws-app-text { justify-self: start; }
   .ws-final { padding-bottom: 104px; }
   .ws-final h2 { font-size: 10.6vw; }
-  .ws-bar { display: block; position: fixed; z-index: 49; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); translate: 0 160%; visibility: hidden; transition: translate 0.4s cubic-bezier(0.2, 1, 0.3, 1), visibility 0.4s; }
+  .ws-bar { display: block; position: fixed; z-index: 49; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 78px; translate: 0 160%; visibility: hidden; transition: translate 0.4s cubic-bezier(0.2, 1, 0.3, 1), visibility 0.4s; }
   .ws-bar[data-on] { translate: 0 0; visibility: visible; }
   .ws-bar .ws-btn { width: 100%; min-height: 58px; font-size: 1.125rem; }
   .ws-nav-glass > .ws-btn { font-size: 0.95rem; }
 }
 
-@media (max-width: 899px), (prefers-reduced-motion: reduce) {
-  .ws-rail-track { max-width: 100%; overflow-x: auto; }
-  .ws-rail-track > li { flex: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ws-btn, .ws-card :is(img, video), .ws-map circle { transition: none; }
-}
+/* without full motion the rail is swiped by hand instead of sliding with the scroll */
+.ws:not([data-motion="full"]) .ws-rail-track { max-width: 100%; overflow-x: auto; }
+.ws:not([data-motion="full"]) .ws-rail-track > li { flex: none; }
+.ws:not([data-motion="full"]) :is(.ws-btn, .ws-card :is(img, video), .ws-map circle) { transition: none; }

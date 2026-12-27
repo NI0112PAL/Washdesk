@@ -5,6 +5,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Glass } from "./glass";
+import type { Motion } from "./motion";
 import { CUTS, STORY_END, type StoryGL } from "./story-gl";
 
 /** `width` = how far the big word stretches while it is on screen. Order matches CLIPS after the hero. */
@@ -28,21 +29,23 @@ const DYES = [
 const span = (i: number) => [CUTS[i][1] - 0.15, i + 1 < CUTS.length ? CUTS[i + 1][0] : STORY_END] as const;
 
 /** Clothes on a sunny line; the scroll closes them into the machine door and follows one shirt until it is folded. */
-export function Journey({ orderHref }: { orderHref: string }) {
+export function Journey({ orderHref, motion }: { orderHref: string; motion: Motion }) {
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const storyRef = useRef<StoryGL | null>(null);
   const [dye, setDye] = useState<string>(DYES[0].hex);
+  const dyeRef = useRef<string>(DYES[0].hex);
 
   useEffect(() => {
     const root = rootRef.current, canvas = canvasRef.current, video = videoRef.current;
     if (!root || !canvas || !video) return;
     gsap.registerPlugin(ScrollTrigger);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = motion === "still";
 
     video.muted = true; // React leaves this out of the server HTML, and autoplay needs it
-    if (!still) void video.play().catch(() => {});
+    if (still) video.pause();
+    else void video.play().catch(() => {});
 
     let dead = false;
     let visible = true;
@@ -55,8 +58,8 @@ export function Journey({ orderHref }: { orderHref: string }) {
     import("./story-gl")
       .then((m) => {
         if (dead) return;
-        storyRef.current = m.createStoryGL(canvas, video, still);
-        storyRef.current.setTint(DYES[0].hex);
+        storyRef.current = m.createStoryGL(canvas, video, motion);
+        storyRef.current.setTint(dyeRef.current);
         push();
         // the canvas takes over from the plain video once it has something to show
         const show = () => canvas.setAttribute("data-on", "");
@@ -106,7 +109,7 @@ export function Journey({ orderHref }: { orderHref: string }) {
     }, root);
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" && !still) storyRef.current?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+      if (e.pointerType === "mouse" && motion === "full") storyRef.current?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
     };
     const onResize = () => storyRef.current?.resize();
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -114,6 +117,7 @@ export function Journey({ orderHref }: { orderHref: string }) {
     document.addEventListener("visibilitychange", push);
     return () => {
       dead = true;
+      canvas.removeAttribute("data-on");
       ctx.revert();
       storyRef.current?.dispose();
       storyRef.current = null;
@@ -121,7 +125,7 @@ export function Journey({ orderHref }: { orderHref: string }) {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", push);
     };
-  }, []);
+  }, [motion]);
 
   const jump = (i: number) => {
     const root = rootRef.current;
@@ -170,7 +174,7 @@ export function Journey({ orderHref }: { orderHref: string }) {
                   <input
                     type="radio" name="ws-dye" value={d.hex} checked={dye === d.hex} aria-label={d.name}
                     style={{ "--c": d.hex } as React.CSSProperties}
-                    onChange={() => { setDye(d.hex); storyRef.current?.setTint(d.hex); }}
+                    onChange={() => { setDye(d.hex); dyeRef.current = d.hex; storyRef.current?.setTint(d.hex); }}
                   />
                 </label>
               ))}

@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Motion } from "./motion";
 
 const N = 22; // points in the thread
 const SEG = 7; // px between them
 
 /**
  * The pointer is a sewn-on gold button pulling a loose length of thread. The button sits exactly on the pointer;
- * the thread trails, sags and coils. Over links the button grows and turns. Mouse only, off for reduced motion.
+ * the thread trails, sags and coils. Over links the button grows and turns. Mouse only, and only with full motion.
  */
-export function ThreadCursor() {
+export function ThreadCursor({ motion }: { motion: Motion }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
     const g = canvas?.getContext("2d");
     if (!canvas || !g) return;
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || motion !== "full") return;
 
     const root = document.documentElement;
     let raf = 0, x = 0, y = 0, shown = false, typing = false, over = false, down = false;
@@ -118,7 +119,7 @@ export function ThreadCursor() {
       window.removeEventListener("pointerup", lift);
       root.removeEventListener("pointerleave", leave);
     };
-  }, []);
+  }, [motion]);
 
   return <canvas ref={ref} className="ws-cursor" aria-hidden="true" />;
 }

@@ -5,11 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { Motion } from "./motion";
 import { quoteDelivery, type DeliverySettings } from "@/lib/delivery";
 import { formatCurrency } from "@/lib/utils";
 
 /** Pickup charge by distance, as rings over a neighbourhood seen from above. Uses the same rule as the order page and the bill. */
-export function Distance({ rules, orderHref }: { rules: DeliverySettings; orderHref: string }) {
+export function Distance({ rules, orderHref, motion }: { rules: DeliverySettings; orderHref: string; motion: Motion }) {
   const rootRef = useRef<HTMLElement>(null);
   const [km, setKm] = useState(Math.min(3, rules.max_km));
   const [big, setBig] = useState(false);
@@ -24,17 +25,16 @@ export function Distance({ rules, orderHref }: { rules: DeliverySettings; orderH
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || motion !== "full") return;
     gsap.registerPlugin(ScrollTrigger);
-    const mm = gsap.matchMedia(root);
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    const ctx = gsap.context(() => {
       gsap.fromTo(".ws-map-photo", { scale: 1.5, rotation: -14 }, {
         scale: 1.08, rotation: 0, ease: "none",
         scrollTrigger: { trigger: root, start: "top 90%", end: "top top", scrub: 0.8 },
       });
-    });
-    return () => mm.revert();
-  }, []);
+    }, root);
+    return () => ctx.revert();
+  }, [motion]);
 
   return (
     <section ref={rootRef} id="pickup" className="ws-dist">

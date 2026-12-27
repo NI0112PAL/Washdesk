@@ -1,3 +1,5 @@
+import type { Motion } from "./motion";
+
 /**
  * Draws the scroll story: six pieces of real footage on one canvas, joined by shader transitions
  * (drum door, spin, steam, iron stroke, cloth fold).
@@ -24,7 +26,7 @@ const VERT = "attribute vec2 p;varying vec2 s;void main(){s=vec2(p.x*.5+.5,.5-p.
 const FRAG = `precision highp float;
 varying vec2 s;
 uniform sampler2D A,B;
-uniform vec2 res;uniform vec3 vA,vB,tint;uniform vec2 mA,mB;uniform float mode,p,time,dim;
+uniform vec2 res;uniform vec3 vA,vB,tint;uniform vec2 mA,mB;uniform float mode,p,time,calm;
 float hash(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5);}
 float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -49,6 +51,7 @@ void main(){
   vec3 m=pick(B,u,mB);vec2 bulge=(s-.5)*(1.-.12*p*(1.-d*d))+.5;
   vec3 h=a(bulge);h*=1.-.55*smoothstep(.72,1.,d)*smoothstep(.0,.3,p);h+=.10*smoothstep(.35,0.,abs(d-.86+.1*sin(atan(u.y-.5,u.x-.51)*2.)))*smoothstep(.1,.5,p);
   c=mix(m,mix(h,m,smoothstep(.62,.98,p+.10*(fbm(u*7.)-.5))),in_);}
+ else if(mode<2.5&&calm>.5)c=mix(a(s),b(s),smoothstep(.25,.75,p));
  else if(mode<2.5){float e=p*p*(3.-2.*p),w=sin(p*3.14159);vec3 x=vec3(0.),y=vec3(0.);
   for(int i=0;i<8;i++){float j=(float(i)+hash(s*res))/8.-.5;x+=a(spin(s,3.2*e+j*w*.9));y+=b(spin(s,-3.2*(1.-e)+j*w*.9));}
   c=mix(x,y,smoothstep(.35,.65,p))/8.;}
@@ -65,13 +68,14 @@ void main(){
    else c*=1.-.45*smoothstep(.1,0.,t-y);}}
  float shade=max(smoothstep(.75,0.,s.x)*smoothstep(-.1,.75,s.y)*.72,smoothstep(.62,1.,s.y)*.42);
  shade=max(shade,smoothstep(.68,1.,s.x)*smoothstep(.3,.75,s.y)*.55);
- c*=1.-dim*shade;c*=1.-.22*smoothstep(.55,1.05,length((s-.5)*vec2(1.,.9)));
+ c*=1.-shade;c*=1.-.22*smoothstep(.55,1.05,length((s-.5)*vec2(1.,.9)));
  gl_FragColor=vec4(c,1.);}`;
 
 type Clip = { video: HTMLVideoElement; tex: WebGLTexture; live: boolean; fresh: boolean; still: HTMLImageElement };
 export type StoryGL = ReturnType<typeof createStoryGL>;
 
-export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement, reduced: boolean) {
+export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement, motion: Motion) {
+  const reduced = motion === "still";
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("no webgl");
   const prog = gl.createProgram()!;
@@ -91,7 +95,7 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  const loc = { A: u("A"), B: u("B"), res: u("res"), vA: u("vA"), vB: u("vB"), tint: u("tint"), mA: u("mA"), mB: u("mB"), mode: u("mode"), p: u("p"), time: u("time"), dim: u("dim") };
+  const loc = { A: u("A"), B: u("B"), res: u("res"), vA: u("vA"), vB: u("vB"), tint: u("tint"), mA: u("mA"), mB: u("mB"), mode: u("mode"), p: u("p"), time: u("time"), calm: u("calm") };
   gl.uniform1i(loc.A, 0);
   gl.uniform1i(loc.B, 1);
 
@@ -164,7 +168,7 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
       const far = (0.5 * Math.hypot(ar, 1) * 1.1) / GLASS_R / Math.max(1, ar / PIC);
       z = fit * (1 + life * 0.05);
       if (!leaving && p > 0 && p < 1) z = fit * Math.pow(far / fit, 1 - ease(p));
-      if (leaving) z *= 1 + 2 * p * p;
+      if (leaving && motion === "full") z *= 1 + 2 * p * p;
     }
     if (ar < 1 && i === 2) x = 0.7;
     if (ar < 1 && i === FOLD) x = 0.5;
@@ -218,7 +222,7 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     gl.uniform1f(loc.mode, w.p > 0 ? w.i + 1 : 0);
     gl.uniform1f(loc.p, reduced && w.p > 0 ? (w.p < 0.5 ? 0.001 : 0.999) : w.p);
     gl.uniform1f(loc.time, now / 1000);
-    gl.uniform1f(loc.dim, 1);
+    gl.uniform1f(loc.calm, motion === "full" ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const loop = (now: number) => {
