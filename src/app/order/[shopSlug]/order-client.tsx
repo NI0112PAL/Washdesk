@@ -1,17 +1,17 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, Check, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
-import { Logo } from "@/components/ui";
 import { InstallAppButton } from "@/components/pwa/install-button";
 import { MyOrders } from "@/components/customer/my-orders";
 import { newRequestId, saveRequest as rememberRequest, type SavedRequest } from "@/lib/customer-history";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { buildCustomerRequestMessage } from "@/lib/messages";
+import { addDays, birthDate, earliestDay, formatDay, monthNames } from "@/lib/order-dates";
 import { distanceKm, fill, isLatLng, mapsLink, quoteDelivery, type LatLng } from "@/lib/delivery";
-import { cn, formatCurrency, getWhatsAppUrl } from "@/lib/utils";
+import { formatCurrency, getWhatsAppUrl } from "@/lib/utils";
 import { SERVICE_TYPES, type PublicStorePayload, type ServiceType } from "@/lib/types/database";
 
 type Shop = PublicStorePayload["shop"];
@@ -19,15 +19,15 @@ type Service = PublicStorePayload["services"][number];
 
 const SAVED_KEY = "washdesk_customer";
 const LOCALES: Locale[] = ["en", "hi", "gu"];
+const DAY_CHOICES = 6;
+const NO_BIRTHDAY = { d: "", m: "", y: "" };
 
 export function OrderNotFound() {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen bg-backdrop flex items-center justify-center p-6 text-center">
-      <div>
-        <h1 className="text-2xl font-bold text-navy mb-2">{t("co.notFound")}</h1>
-        <p className="text-lg text-slate-600 max-w-sm">{t("co.notFoundDesc")}</p>
-      </div>
+    <div className="wo wo-none">
+      <h1>{t("co.notFound")}</h1>
+      <p>{t("co.notFoundDesc")}</p>
     </div>
   );
 }
@@ -49,6 +49,9 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   const [express, setExpress] = useState(false);
   const [location, setLocation] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState<"idle" | "busy" | "fail">("idle");
+  const [birth, setBirth] = useState(NO_BIRTHDAY);
+  const [wantedDay, setWantedDay] = useState(""); // "" = as early as possible
+  const [service, setService] = useState<ServiceType | null>(null); // open tab of the price list
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
@@ -62,6 +65,8 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
         setPhone(saved.phone || "");
         setAddress(saved.address || "");
         if (isLatLng(saved.location)) setLocation(saved.location);
+        const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(saved.dob ?? ""));
+        if (b) setBirth({ y: b[1], m: String(Number(b[2])), d: String(Number(b[3])) });
         /* eslint-enable react-hooks/set-state-in-effect */
       }
     } catch {
@@ -105,6 +110,13 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   // "Add ₹X more for free delivery": only when the bigger-order range would actually lower the charge.
   const bigger = km !== null && total < rules.min_order ? quoteDelivery(rules, { subtotal: rules.min_order, km, express: false }) : null;
   const nudge = bigger && bigger.delivery_fee !== null && deliveryFee !== null && bigger.delivery_fee < deliveryFee ? rules.min_order - total : 0;
+  // Fast brings the first possible day forward; a later day the customer picked stays picked.
+  const firstDay = earliestDay(fast);
+  const deliveryDay = wantedDay > firstDay ? wantedDay : firstDay;
+  const dayChoices = Array.from({ length: DAY_CHOICES }, (_, i) => addDays(firstDay, i));
+  if (!dayChoices.includes(deliveryDay)) dayChoices[DAY_CHOICES - 1] = deliveryDay;
+  const dob = birthDate(birth.d, birth.m, birth.y);
+  const openGroup = groups.find((g) => g.type === service) ?? groups[0];
   const rupees = (n: number) => formatCurrency(n);
   const directions = shop.location ? mapsLink(shop.location) : shop.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}` : "";
   const allFreeKm = rules.min_order > 0 ? rules.base_free_km : rules.free_km;
@@ -145,14 +157,16 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
   function validate(forStep: 1 | 2): boolean {
     if (forStep === 1 && count === 0) return fail(t("co.errItems"));
     if (forStep === 2) {
-      if (name.trim().length < 2) return fail(t("co.errName"));
-      if (!/^[6-9]\d{9}$/.test(phone)) return fail(t("co.errPhone"));
-      if (address.trim().length < 5) return fail(t("co.errAddress"));
+      if (name.trim().length < 2) return fail(t("co.errName"), "co-name");
+      if (!/^[6-9]\d{9}$/.test(phone)) return fail(t("co.errPhone"), "co-phone");
+      if (dob === null) return fail(t("co.errDob"), "co-dob-d");
+      if (pickup && address.trim().length < 5) return fail(t("co.errAddress"), "co-address");
     }
     return true;
   }
-  function fail(msg: string) {
+  function fail(msg: string, fieldId?: string) {
     setError(msg);
+    if (fieldId) document.getElementById(fieldId)?.focus();
     return false;
   }
 
@@ -160,9 +174,10 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     const message = buildCustomerRequestMessage(shop.name, {
       name: name.trim(),
       phone,
-      address: address.trim(),
+      address: pickup ? address.trim() : "",
       pickup,
       note: note.trim(),
+      deliveryDate: deliveryDay,
       lines: chosen.map((s) => ({ name: s.item_name, service: s.service_type, qty: qty[s.id], price: s.price })),
       express: fast,
       location: pickup ? location : null,
@@ -183,7 +198,9 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
           slug: shop.slug,
           name: name.trim(),
           phone,
-          address: address.trim(),
+          address: pickup ? address.trim() : "",
+          dob: dob ?? "",
+          delivery_date: deliveryDay,
           pickup,
           express: fast,
           location: pickup ? location : null,
@@ -201,7 +218,7 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     if (sending) return;
     setSending(true);
     try {
-      localStorage.setItem(SAVED_KEY, JSON.stringify({ name: name.trim(), phone, address: address.trim(), location }));
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ name: name.trim(), phone, dob: dob ?? "", address: address.trim(), location }));
     } catch {
       /* private mode: fine */
     }
@@ -242,500 +259,336 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
     setNote("");
     setPickup(past.pickup);
     setExpress(past.express === true);
-    const detailsOk = name.trim().length >= 2 && /^[6-9]\d{9}$/.test(phone) && address.trim().length >= 5;
+    const detailsOk = name.trim().length >= 2 && /^[6-9]\d{9}$/.test(phone) && (!past.pickup || address.trim().length >= 5);
     go(detailsOk ? 3 : 2);
   }
 
   function reset() {
     setQty({});
     setNote("");
+    setWantedDay("");
     setSent(false);
     setSaved(false);
     setStep(1);
   }
 
-  const fieldCls =
-    "w-full rounded-2xl border-2 border-slate-300 bg-white px-4 py-4 text-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20";
-  const labelCls = "block text-lg font-bold text-navy mb-2";
+  const callHref = `tel:+91${shop.phone.replace(/\D/g, "").slice(-10)}`;
+  const chatHref = getWhatsAppUrl(shop.phone, `Hello ${shop.name}`);
+  const thisYear = Number(firstDay.slice(0, 4));
+
+  /** Error, Back and Next / Send: under the summary on a wide screen, in the bar at the bottom on a phone. */
+  const actions = (
+    <>
+      {error && <p role="alert" className="wo-error">{error}</p>}
+      {step === 3 && <p className="wo-hint">{t("co.sendHint")}</p>}
+      <div className="wo-actions">
+        {step > 1 && (
+          <button type="button" className="wo-back" onClick={() => go((step - 1) as 1 | 2)} aria-label={t("common.back")}>
+            <ArrowLeft size={26} />
+          </button>
+        )}
+        {step < 3 ? (
+          <button type="button" className="wo-btn wo-gold" onClick={() => validate(step as 1 | 2) && go((step + 1) as 2 | 3)}>
+            {t("co.next")} <ArrowRight size={24} />
+          </button>
+        ) : (
+          <button type="button" className="wo-btn wo-wa" disabled={!hasPhone || sending} onClick={send}>
+            {sending ? <LoaderCircle size={26} className="animate-spin" /> : <MessageCircle size={26} />} {t("co.sendWa")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+
+  /** Clothes, charges and total. */
+  const bill = (
+    <dl className="wo-bill">
+      {chosen.map((s) => (
+        <div key={s.id}>
+          <dt>{qty[s.id]} × {tItem(s.item_name)}<small>{tServiceType(s.service_type)}</small></dt>
+          <dd>{rupees(qty[s.id] * s.price)}</dd>
+        </div>
+      ))}
+      {pickup && step > 1 && (
+        <>
+          <div>
+            <dt>{t("dl.charge")}{km !== null && <small>{fill(t("dl.away"), { km })}</small>}</dt>
+            <dd data-soft={deliveryFee === null || undefined}>{feeLabel(deliveryFee)}</dd>
+          </div>
+          {expressFee > 0 && <div><dt>{t("dl.fast")}</dt><dd>{rupees(expressFee)}</dd></div>}
+        </>
+      )}
+      <div className="wo-bill-total"><dt>{t("co.estTotal")}</dt><dd>{rupees(step > 1 ? grandTotal : total)}</dd></div>
+    </dl>
+  );
 
   return (
-    <div className="min-h-screen bg-backdrop text-slate-900 pb-40">
-      {/* Header */}
-      <header className="bg-navy text-white px-4 pt-5 pb-8 border-b-4 border-gold">
-        <div className="max-w-xl mx-auto">
-          <div className="flex gap-2 mb-5" role="group" aria-label="Language">
+    <div className="wo" lang={locale}>
+      <header className="wo-head">
+        <div className="wo-head-in">
+          <div className="wo-langs" role="group" aria-label="Language">
             {LOCALES.map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLocale(l)}
-                aria-pressed={locale === l}
-                className={cn(
-                  "flex-1 rounded-xl py-3 text-lg font-bold border-2 transition-colors cursor-pointer",
-                  locale === l ? "bg-white text-navy border-white" : "bg-transparent text-white/80 border-white/30"
-                )}
-              >
-                {LOCALE_LABELS[l]}
-              </button>
+              <button key={l} type="button" lang={l} onClick={() => setLocale(l)} aria-pressed={locale === l}>{LOCALE_LABELS[l]}</button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center shrink-0">
-              <StoreIcon className="w-6 h-6 text-gold" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold leading-tight break-words">{shop.name}</h1>
-              {shop.address && <p className="text-base text-white/60 truncate">{shop.address}</p>}
-            </div>
+          <div className="wo-shop">
+            <h1>{shop.name}</h1>
+            {shop.address && <p>{shop.address}</p>}
           </div>
           {(hasPhone || directions) && (
-            <div className="mt-4 grid grid-flow-col auto-cols-fr gap-2">
-              {hasPhone && (
-                <a
-                  href={`tel:+91${shop.phone.replace(/\D/g, "").slice(-10)}`}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
-                >
-                  <Phone className="w-5 h-5" /> {t("co.callShort")}
-                </a>
-              )}
-              {hasPhone && (
-                <a
-                  href={getWhatsAppUrl(shop.phone, `Hello ${shop.name}`)}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
-                >
-                  <MessageCircle className="w-5 h-5" /> WhatsApp
-                </a>
-              )}
-              {directions && (
-                <a
-                  href={directions}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-w-0 rounded-xl border border-white/25 bg-white/10 text-white text-sm sm:text-base font-bold leading-tight text-center px-1.5 py-2.5 active:scale-95"
-                >
-                  <MapPin className="w-5 h-5" /> {t("co.directions")}
-                </a>
-              )}
+            <div className="wo-contact">
+              {hasPhone && <a href={callHref}><Phone size={20} /> {t("co.callShort")}</a>}
+              {hasPhone && <a href={chatHref}><MessageCircle size={20} /> WhatsApp</a>}
+              {directions && <a href={directions} target="_blank" rel="noopener noreferrer"><MapPin size={20} /> {t("co.directions")}</a>}
             </div>
           )}
-          <InstallAppButton variant="gold" size="lg" className="mt-3 w-full" />
         </div>
       </header>
 
-      <main ref={topRef} className="max-w-xl mx-auto px-4 -mt-4 scroll-mt-2">
-        {!sent && step === 1 && <MyOrders slug={shop.slug} onReorder={reorder} />}
+      <main ref={topRef} className="wo-main" data-sent={sent || undefined}>
         {sent ? (
-          <section className="glass rounded-3xl border p-6 text-center">
-            <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-              <Check className="w-12 h-12" strokeWidth={3} />
-            </div>
-            <h2 className="text-3xl font-extrabold text-navy mb-3">{t("co.doneTitle")}</h2>
-            {saved && (
-              <p className="inline-flex items-center gap-2 rounded-full bg-emerald-50 text-emerald-700 text-lg font-bold px-4 py-2 mb-4">
-                <Check className="w-5 h-5" strokeWidth={3} /> {t("co.saved")}
-              </p>
-            )}
-            <p className="text-xl text-slate-700 leading-relaxed mb-6">{t("co.doneDesc")}</p>
-            <a
-              href={waLink()}
-              className="flex items-center justify-center gap-3 w-full rounded-2xl bg-[#25D366] text-white text-xl font-bold py-5 active:scale-[0.99]"
-            >
-              <MessageCircle className="w-7 h-7" /> {t("co.openAgain")}
-            </a>
-            <button
-              type="button"
-              onClick={reset}
-              className="mt-4 w-full rounded-2xl border-2 border-slate-300 text-slate-700 text-xl font-bold py-4 cursor-pointer"
-            >
-              {t("co.newOrder")}
-            </button>
-            <InstallAppButton variant="ghost" size="lg" labelKey="pwa.installShop" className="mt-3 w-full text-lg text-primary" />
+          <section className="wo-card wo-done">
+            <span className="wo-done-tick"><Check size={44} strokeWidth={3} /></span>
+            <h2>{t("co.doneTitle")}</h2>
+            {saved && <p className="wo-saved"><Check size={20} strokeWidth={3} /> {t("co.saved")}</p>}
+            <p>{t("co.doneDesc")}</p>
+            <p className="wo-date"><CalendarCheck size={26} /><span>{t("co.deliveryDate")}<b>{formatDay(deliveryDay, locale)}</b></span></p>
+            <a className="wo-btn wo-wa" href={waLink()}><MessageCircle size={26} /> {t("co.openAgain")}</a>
+            <button type="button" className="wo-btn wo-line" onClick={reset}>{t("co.newOrder")}</button>
+            <InstallAppButton variant="ghost" size="lg" labelKey="pwa.installShop" className="wo-install" />
           </section>
         ) : (
-          <section className="glass rounded-3xl border overflow-hidden">
-            {/* Progress */}
-            <div className="px-5 pt-5">
-              <p className="text-base font-semibold text-slate-500 mb-2">
-                {t("co.step")} {step} {t("co.of")} 3
-              </p>
-              <div className="flex gap-2" aria-hidden>
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className={cn("h-2 flex-1 rounded-full", n <= step ? "bg-gold" : "bg-slate-200")} />
-                ))}
-              </div>
+          <>
+            <div className="wo-flow">
+              {step === 1 && <MyOrders slug={shop.slug} onReorder={reorder} />}
+              <section className="wo-card">
+                <div className="wo-progress">
+                  <p>{t("co.step")} {step} {t("co.of")} 3</p>
+                  <div aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= step || undefined} />)}</div>
+                </div>
+
+                {/* STEP 1: pick clothes */}
+                {step === 1 && (
+                  <>
+                    <h2>{t("co.s1")}</h2>
+                    <p className="wo-lead">{t("co.s1Hint")}</p>
+                    {!openGroup ? (
+                      <p className="wo-warn">{t("co.noRates")}</p>
+                    ) : (
+                      <>
+                        <div className="wo-tabs" role="group" aria-label={t("co.s1")}>
+                          {groups.map((g) => {
+                            const n = g.items.reduce((a, s) => a + (qty[s.id] ?? 0), 0);
+                            return (
+                              <button key={g.type} type="button" aria-pressed={g === openGroup} onClick={() => setService(g.type)}>
+                                {tServiceType(g.type)}{n > 0 && <b>{n}</b>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <ul className="wo-items">
+                          {openGroup.items.map((s) => {
+                            const n = qty[s.id] ?? 0;
+                            return (
+                              <li key={s.id} data-on={n > 0 || undefined}>
+                                <span className="wo-icon"><GarmentIcon name={s.item_name} iconName={s.icon_name} className="w-9 h-9" /></span>
+                                <p>{tItem(s.item_name)}<small>{rupees(s.price)}</small></p>
+                                <div className="wo-qty">
+                                  {n > 0 && (
+                                    <>
+                                      <button type="button" onClick={() => change(s.id, -1)} aria-label={`${t("co.less")}: ${tItem(s.item_name)}`}><Minus size={22} /></button>
+                                      <b>{n}</b>
+                                    </>
+                                  )}
+                                  <button type="button" className="wo-plus" onClick={() => change(s.id, 1)} aria-label={`${t("co.add")}: ${tItem(s.item_name)}`}><Plus size={24} /></button>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </>
+                    )}
+
+                    {/* Escape hatch: people who don't want to tap through anything */}
+                    {hasPhone && (
+                      <div className="wo-help">
+                        <p>{t("co.notSure")}</p>
+                        <a className="wo-btn wo-line" href={callHref}><Phone size={20} /> {t("co.call")}</a>
+                        <a className="wo-btn wo-line" href={chatHref}><MessageCircle size={20} /> {t("co.chat")}</a>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* STEP 2: who, how and when */}
+                {step === 2 && (
+                  <div className="wo-form" onChange={() => setError("")}>
+                    <h2>{t("co.s2")}</h2>
+                    <div className="wo-pair">
+                      <label>
+                        {t("co.name")}
+                        <input id="co-name" value={name} autoComplete="name" maxLength={80} onChange={(e) => setName(e.target.value)} />
+                      </label>
+                      <label>
+                        {t("co.phone")}
+                        <input
+                          id="co-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="9876543210"
+                          value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                        />
+                      </label>
+                    </div>
+
+                    <fieldset>
+                      <legend>{t("co.dob")}</legend>
+                      <div className="wo-dob">
+                        <select id="co-dob-d" aria-label={t("co.day")} autoComplete="bday-day" value={birth.d} onChange={(e) => setBirth({ ...birth, d: e.target.value })}>
+                          <option value="">{t("co.day")}</option>
+                          {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                        </select>
+                        <select aria-label={t("co.month")} autoComplete="bday-month" value={birth.m} onChange={(e) => setBirth({ ...birth, m: e.target.value })}>
+                          <option value="">{t("co.month")}</option>
+                          {monthNames(locale).map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                        </select>
+                        <select aria-label={t("co.year")} autoComplete="bday-year" value={birth.y} onChange={(e) => setBirth({ ...birth, y: e.target.value })}>
+                          <option value="">{t("co.year")}</option>
+                          {Array.from({ length: 100 }, (_, i) => <option key={i} value={thisYear - i}>{thisYear - i}</option>)}
+                        </select>
+                      </div>
+                      <p className="wo-hint">{t("co.dobHint")}</p>
+                    </fieldset>
+
+                    <fieldset>
+                      <legend>{t("co.how")}</legend>
+                      <div className="wo-pair">
+                        {[
+                          { value: true, label: t("co.pickup"), icon: Home },
+                          { value: false, label: t("co.dropoff"), icon: StoreIcon },
+                        ].map((o) => (
+                          <button key={String(o.value)} type="button" className="wo-choice" onClick={() => setPickup(o.value)} aria-pressed={pickup === o.value}>
+                            <o.icon size={26} /> <span>{o.label}</span> {pickup === o.value && <Check size={24} strokeWidth={3} />}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+
+                    {/* Home pick & drop only: address, location, charge rules, Normal / Fast */}
+                    {pickup && (
+                      <div className="wo-home">
+                        <label>
+                          {t("co.address")}
+                          <textarea
+                            id="co-address" rows={2} placeholder={t("co.addressHint")} autoComplete="street-address" maxLength={300}
+                            value={address} onChange={(e) => setAddress(e.target.value)}
+                          />
+                        </label>
+                        <div>
+                          {location ? (
+                            <div className="wo-located">
+                              <MapPin size={24} />
+                              <p>{t("dl.locationOk")}{km !== null && <small>{fill(t("dl.away"), { km })}</small>}</p>
+                              <button type="button" className="wo-link" onClick={locate} disabled={locating === "busy"}>
+                                {locating === "busy" ? <LoaderCircle size={20} className="animate-spin" /> : t("dl.locationAgain")}
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <button type="button" className="wo-btn wo-navy" onClick={locate} disabled={locating === "busy"}>
+                                {locating === "busy" ? <LoaderCircle size={24} className="animate-spin" /> : <LocateFixed size={24} />}
+                                {locating === "busy" ? t("dl.locating") : t("dl.useLocation")}
+                              </button>
+                              <p className="wo-hint">{t("dl.useLocationHint")}</p>
+                            </>
+                          )}
+                          {locating === "fail" && <p role="alert" className="wo-warn">{t("dl.locationFail")}</p>}
+                          {quote.out_of_range && km !== null && <p className="wo-warn">{fill(t("dl.tooFar"), { km, max: rules.max_km })}</p>}
+                        </div>
+                        {(location || locating === "fail") && (
+                          <p className="wo-charge">
+                            <span>{t("dl.charge")}{deliveryFee !== null && quote.extra_km > 0 && <small>{fill(t("dl.extraKm"), { n: quote.extra_km, amt: rupees(rules.per_km) })}</small>}</span>
+                            <b data-free={deliveryFee === 0 || undefined}>{feeLabel(deliveryFee)}</b>
+                          </p>
+                        )}
+                        {nudge > 0 && <p className="wo-good">{fill(t("dl.addMore"), { amt: rupees(nudge), km: rules.free_km })}</p>}
+                        {ruleLines.length > 0 && (
+                          <ul className="wo-rules">{ruleLines.map((line) => <li key={line}><Check size={20} strokeWidth={3} /> {line}</li>)}</ul>
+                        )}
+                        {rules.express_enabled && (
+                          <div className="wo-pair">
+                            {[
+                              { value: false, label: t("dl.normal"), desc: t("dl.normalDesc"), price: "" },
+                              { value: true, label: t("dl.fast"), desc: t("dl.fastDesc"), price: rules.express_fee > 0 ? `+ ${rupees(rules.express_fee)}` : "" },
+                            ].map((o) => (
+                              <button key={String(o.value)} type="button" className="wo-choice" onClick={() => setExpress(o.value)} aria-pressed={express === o.value}>
+                                {o.value && <Zap size={24} />}
+                                <span>{o.label} {o.price && <b>{o.price}</b>}<small>{o.desc}</small></span>
+                                {express === o.value && <Check size={24} strokeWidth={3} />}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <fieldset>
+                      <legend>{t("co.when")}</legend>
+                      <div className="wo-days">
+                        {dayChoices.map((d) => (
+                          <button key={d} type="button" onClick={() => setWantedDay(d)} aria-pressed={d === deliveryDay}>{formatDay(d, locale)}</button>
+                        ))}
+                      </div>
+                      <p className="wo-hint">{t("co.whenHint")}</p>
+                    </fieldset>
+
+                    <label>
+                      {t("co.note")}
+                      <input id="co-note" placeholder={t("co.noteHint")} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+                    </label>
+                  </div>
+                )}
+
+                {/* STEP 3: review */}
+                {step === 3 && (
+                  <>
+                    <h2>{t("co.s3")}</h2>
+                    <p className="wo-date"><CalendarCheck size={26} /><span>{t("co.deliveryDate")}<b>{formatDay(deliveryDay, locale)}</b></span></p>
+                    {bill}
+                    <p className="wo-hint">{t("co.estNote")}</p>
+                    <div className="wo-who">
+                      <p><b>{name}</b></p>
+                      <p>{phone}</p>
+                      <p>{pickup ? t("co.pickup") : t("co.dropoff")}{fast && <span className="wo-fast"><Zap size={16} /> {t("dl.fastTag")}</span>}</p>
+                      {pickup && <p>{address}</p>}
+                      {note && <p>“{note}”</p>}
+                      <button type="button" className="wo-link" onClick={() => go(2)}>{t("co.edit")}</button>
+                    </div>
+                    {!hasPhone && <p className="wo-warn">{t("co.noPhone")}</p>}
+                  </>
+                )}
+              </section>
             </div>
 
-            {/* STEP 1 — pick clothes */}
-            {step === 1 && (
-              <div className="px-4 pt-4 pb-6">
-                <h2 className="text-3xl font-extrabold text-navy px-1">{t("co.s1")}</h2>
-                <p className="text-lg text-slate-600 px-1 mt-1 mb-4">{t("co.s1Hint")}</p>
-
-                {groups.length === 0 ? (
-                  <p className="text-xl text-slate-700 bg-amber-50 border border-amber-200 rounded-2xl p-4">{t("co.noRates")}</p>
-                ) : (
-                  groups.map((g) => (
-                    <div key={g.type} className="mb-5">
-                      <h3 className="text-xl font-bold text-navy bg-gold-soft border-l-4 border-gold rounded-xl px-4 py-2.5 mb-2">
-                        {tServiceType(g.type as ServiceType)}
-                      </h3>
-                      <ul className="space-y-2">
-                        {g.items.map((s) => {
-                          const n = qty[s.id] ?? 0;
-                          return (
-                            <li
-                              key={s.id}
-                              className={cn(
-                                "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 p-3 transition-colors",
-                                n > 0 ? "border-gold bg-gold-soft" : "border-slate-200"
-                              )}
-                            >
-                              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
-                                <GarmentIcon name={s.item_name} iconName={s.icon_name} className="w-9 h-9 sm:w-10 sm:h-10" />
-                              </div>
-                              <div className="min-w-[7rem] flex-1">
-                                <p className="text-xl font-bold text-slate-900 leading-tight break-words">{tItem(s.item_name)}</p>
-                                <p className="text-lg text-slate-600">{formatCurrency(s.price)}</p>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                {n > 0 && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => change(s.id, -1)}
-                                      aria-label={t("co.less")}
-                                      className="w-12 h-12 rounded-full border-2 border-slate-300 bg-white flex items-center justify-center active:scale-95 cursor-pointer"
-                                    >
-                                      <Minus className="w-6 h-6" />
-                                    </button>
-                                    <span className="w-8 text-center text-2xl font-extrabold text-navy">{n}</span>
-                                  </>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => change(s.id, 1)}
-                                  aria-label={t("co.add")}
-                                  className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center active:scale-95 cursor-pointer"
-                                >
-                                  <Plus className="w-6 h-6" />
-                                </button>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  ))
-                )}
-
-                {/* Escape hatch: people who don't want to tap through anything */}
-                {hasPhone && (
-                  <div className="mt-2 rounded-2xl bg-slate-50 border border-slate-200 p-4">
-                    <p className="text-lg font-bold text-navy mb-3">{t("co.notSure")}</p>
-                    <div className="grid grid-cols-2 gap-3">
-                      <a
-                        href={`tel:+91${shop.phone.replace(/\D/g, "").slice(-10)}`}
-                        className="flex items-center justify-center gap-2 min-w-0 rounded-xl bg-navy text-white text-base sm:text-lg font-bold leading-tight text-center px-2 py-4"
-                      >
-                        <Phone className="w-5 h-5 shrink-0" /> {t("co.call")}
-                      </a>
-                      <a
-                        href={getWhatsAppUrl(shop.phone, `Hello ${shop.name}`)}
-                        className="flex items-center justify-center gap-2 min-w-0 rounded-xl bg-[#25D366] text-white text-base sm:text-lg font-bold leading-tight text-center px-2 py-4"
-                      >
-                        <MessageCircle className="w-5 h-5 shrink-0" /> {t("co.chat")}
-                      </a>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STEP 2 — who and where */}
-            {step === 2 && (
-              <div className="px-5 pt-4 pb-6 space-y-5">
-                <h2 className="text-3xl font-extrabold text-navy">{t("co.s2")}</h2>
-
-                <div>
-                  <label htmlFor="co-name" className={labelCls}>{t("co.name")}</label>
-                  <input id="co-name" className={fieldCls} value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} />
-                </div>
-                <div>
-                  <label htmlFor="co-phone" className={labelCls}>{t("co.phone")}</label>
-                  <input
-                    id="co-phone"
-                    className={fieldCls}
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    maxLength={10}
-                    placeholder="9876543210"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  />
-                </div>
-
-                <div>
-                  <p className={labelCls}>{t("co.how")}</p>
-                  <div className="grid gap-3">
-                    {[
-                      { value: true, label: t("co.pickup"), icon: Home },
-                      { value: false, label: t("co.dropoff"), icon: StoreIcon },
-                    ].map((o) => (
-                      <button
-                        key={String(o.value)}
-                        type="button"
-                        onClick={() => setPickup(o.value)}
-                        aria-pressed={pickup === o.value}
-                        className={cn(
-                          "flex items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left text-xl font-bold cursor-pointer",
-                          pickup === o.value ? "border-primary bg-sky-50 text-navy" : "border-slate-300 text-slate-700"
-                        )}
-                      >
-                        <o.icon className="w-7 h-7 shrink-0" />
-                        <span className="flex-1">{o.label}</span>
-                        {pickup === o.value && <Check className="w-7 h-7 text-primary shrink-0" strokeWidth={3} />}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Home pick & drop: charge rules, location, Normal / Fast */}
-                  {pickup && (
-                    <div className="mt-3 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 space-y-4">
-                      {ruleLines.length > 0 && (
-                        <ul className="space-y-1 text-base text-slate-700">
-                          {ruleLines.map((line) => (
-                            <li key={line} className="flex items-start gap-2">
-                              <Check className="w-5 h-5 mt-0.5 text-emerald-600 shrink-0" strokeWidth={3} /> {line}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      <div>
-                        {location ? (
-                          <div className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 px-3 py-3">
-                            <span className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                              <MapPin className="w-5 h-5" />
-                            </span>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-lg font-bold text-navy leading-tight">{t("dl.locationOk")}</p>
-                              {km !== null && <p className="text-base text-slate-600">{fill(t("dl.away"), { km })}</p>}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={locate}
-                              disabled={locating === "busy"}
-                              className="shrink-0 text-base font-bold text-primary underline underline-offset-4 cursor-pointer disabled:opacity-50"
-                            >
-                              {locating === "busy" ? <LoaderCircle className="w-5 h-5 animate-spin" /> : t("dl.locationAgain")}
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={locate}
-                              disabled={locating === "busy"}
-                              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-navy text-white text-lg font-bold px-3 py-4 active:scale-[0.99] disabled:opacity-70 cursor-pointer"
-                            >
-                              {locating === "busy" ? <LoaderCircle className="w-6 h-6 animate-spin shrink-0" /> : <LocateFixed className="w-6 h-6 shrink-0" />}
-                              {locating === "busy" ? t("dl.locating") : t("dl.useLocation")}
-                            </button>
-                            <p className="mt-2 text-base text-slate-600">{t("dl.useLocationHint")}</p>
-                          </>
-                        )}
-                        {locating === "fail" && <p role="alert" className="mt-2 rounded-xl bg-amber-50 text-amber-900 text-base p-3">{t("dl.locationFail")}</p>}
-                        {quote.out_of_range && km !== null && (
-                          <p className="mt-2 rounded-xl bg-amber-50 text-amber-900 text-base p-3">{fill(t("dl.tooFar"), { km, max: rules.max_km })}</p>
-                        )}
-                      </div>
-
-                      {rules.express_enabled && (
-                        <div className="grid grid-cols-2 gap-3">
-                          {[
-                            { value: false, label: t("dl.normal"), desc: t("dl.normalDesc"), price: "" },
-                            { value: true, label: t("dl.fast"), desc: t("dl.fastDesc"), price: rules.express_fee > 0 ? `+ ${rupees(rules.express_fee)}` : "" },
-                          ].map((o) => (
-                            <button
-                              key={String(o.value)}
-                              type="button"
-                              onClick={() => setExpress(o.value)}
-                              aria-pressed={express === o.value}
-                              className={cn(
-                                "rounded-2xl border-2 p-3 text-left cursor-pointer",
-                                express === o.value ? "border-primary bg-sky-50" : "border-slate-300 bg-white"
-                              )}
-                            >
-                              <span className="flex items-center gap-1.5 text-lg font-bold text-navy leading-tight">
-                                {o.value && <Zap className="w-5 h-5 text-amber-500 shrink-0" />} {o.label}
-                              </span>
-                              <span className="block text-sm text-slate-600 mt-1">{o.desc}</span>
-                              {o.price && <span className="block text-base font-bold text-navy mt-1">{o.price}</span>}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {(location || locating === "fail") && (
-                        <div className="rounded-xl bg-white border border-slate-200 px-4 py-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="text-lg font-bold text-navy">{t("dl.charge")}</span>
-                            <span className={cn("text-xl font-extrabold text-right", deliveryFee === 0 && "text-emerald-600", deliveryFee === null && "text-base text-slate-600")}>
-                              {feeLabel(deliveryFee)}
-                            </span>
-                          </div>
-                          {deliveryFee !== null && quote.extra_km > 0 && (
-                            <p className="text-sm text-slate-500 text-right">{fill(t("dl.extraKm"), { n: quote.extra_km, amt: rupees(rules.per_km) })}</p>
-                          )}
-                        </div>
-                      )}
-                      {nudge > 0 && (
-                        <p className="rounded-xl bg-emerald-50 text-emerald-800 text-base font-semibold p-3">{fill(t("dl.addMore"), { amt: rupees(nudge), km: rules.free_km })}</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="co-address" className={labelCls}>{t("co.address")}</label>
-                  <textarea
-                    id="co-address"
-                    rows={3}
-                    className={fieldCls}
-                    placeholder={t("co.addressHint")}
-                    autoComplete="street-address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="co-note" className={labelCls}>{t("co.note")}</label>
-                  <input id="co-note" className={fieldCls} placeholder={t("co.noteHint")} value={note} onChange={(e) => setNote(e.target.value)} />
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3 — review */}
-            {step === 3 && (
-              <div className="px-5 pt-4 pb-6">
-                <h2 className="text-3xl font-extrabold text-navy mb-4">{t("co.s3")}</h2>
-
-                <div className="rounded-2xl border-2 border-slate-200 divide-y divide-slate-200">
-                  {chosen.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between gap-3 p-4">
-                      <div className="min-w-0">
-                        <p className="text-xl font-bold leading-tight">
-                          {qty[s.id]} × {tItem(s.item_name)}
-                        </p>
-                        <p className="text-base text-slate-500">{tServiceType(s.service_type)}</p>
-                      </div>
-                      <p className="text-xl font-bold shrink-0">{formatCurrency(qty[s.id] * s.price)}</p>
-                    </div>
-                  ))}
-                  {pickup && (
-                    <>
-                      <div className="flex items-center justify-between gap-3 p-4">
-                        <p className="text-xl font-bold">{t("dl.clothes")}</p>
-                        <p className="text-xl font-bold shrink-0">{rupees(total)}</p>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 p-4">
-                        <div className="min-w-0">
-                          <p className="text-xl font-bold leading-tight">{t("dl.charge")}</p>
-                          {km !== null && <p className="text-base text-slate-500">{fill(t("dl.away"), { km })}</p>}
-                        </div>
-                        <p className={cn("text-xl font-bold shrink-0", deliveryFee === 0 && "text-emerald-600", deliveryFee === null && "text-base text-slate-600")}>{feeLabel(deliveryFee)}</p>
-                      </div>
-                      {expressFee > 0 && (
-                        <div className="flex items-center justify-between gap-3 p-4">
-                          <p className="text-xl font-bold flex items-center gap-1.5"><Zap className="w-5 h-5 text-amber-500 shrink-0" /> {t("dl.fast")}</p>
-                          <p className="text-xl font-bold shrink-0">{rupees(expressFee)}</p>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-b-2xl">
-                    <p className="text-xl font-bold">{t("co.estTotal")}</p>
-                    <p className="text-2xl font-extrabold text-navy">{formatCurrency(grandTotal)}</p>
-                  </div>
-                </div>
-                <p className="text-base text-slate-600 mt-2 mb-5">{t("co.estNote")}</p>
-
-                <div className="rounded-2xl border-2 border-slate-200 p-4 text-lg space-y-1">
-                  <p className="font-bold text-xl">{name}</p>
-                  <p>{phone}</p>
-                  <p className="text-slate-600">
-                    {pickup ? t("co.pickup") : t("co.dropoff")}
-                    {fast && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 text-sm font-bold px-2 py-0.5 align-middle"><Zap className="w-4 h-4" /> {t("dl.fastTag")}</span>}
-                  </p>
-                  <p className="text-slate-600">{address}</p>
-                  {note && <p className="text-slate-600 italic">“{note}”</p>}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => go(2)}
-                  className="mt-3 text-lg font-bold text-primary underline underline-offset-4 cursor-pointer"
-                >
-                  {t("co.edit")}
-                </button>
-
-                {!hasPhone && <p className="mt-4 text-lg text-red-700 bg-red-50 rounded-xl p-3">{t("co.noPhone")}</p>}
-              </div>
-            )}
-          </section>
+            <aside className="wo-card wo-side" aria-label={t("co.bag")}>
+              {step < 3 && (
+                <>
+                  <h2>{t("co.bag")}</h2>
+                  {count ? bill : <p className="wo-lead">{t("co.bagEmpty")}</p>}
+                </>
+              )}
+              {actions}
+            </aside>
+          </>
         )}
       </main>
 
-      <footer className="max-w-xl mx-auto px-4 mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
-        {t("common.poweredBy")} <Logo size="sm" />
+      <footer className="wo-foot">
+        {!sent && <InstallAppButton variant="ghost" size="lg" className="wo-install" />}
+        <p>{t("common.poweredBy")}</p>
       </footer>
 
-      {/* Sticky action bar */}
       {!sent && (
-        <div className="fixed inset-x-0 bottom-0 z-20 glass-bar border-t">
-          <div className="max-w-xl mx-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {error && (
-              <p role="alert" className="mb-2 rounded-xl bg-red-50 text-red-700 text-lg font-bold px-4 py-2.5 text-center">
-                {error}
-              </p>
-            )}
-            {step === 1 && count > 0 && (
-              <p className="text-center text-lg font-semibold text-slate-700 mb-2">
-                {count} {t("co.items")} · {t("co.estTotal")} {formatCurrency(total)}
-              </p>
-            )}
-            {step === 3 && <p className="text-center text-base font-semibold text-slate-600 mb-2">{t("co.sendHint")}</p>}
-            <div className="flex gap-3">
-              {step > 1 && (
-                <button
-                  type="button"
-                  onClick={() => go((step - 1) as 1 | 2)}
-                  aria-label={t("common.back")}
-                  className="w-16 shrink-0 rounded-2xl border-2 border-slate-300 flex items-center justify-center cursor-pointer"
-                >
-                  <ArrowLeft className="w-7 h-7" />
-                </button>
-              )}
-              {step < 3 ? (
-                <button
-                  type="button"
-                  onClick={() => validate(step as 1 | 2) && go((step + 1) as 2 | 3)}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-primary text-white text-xl font-bold py-4 active:scale-[0.99] cursor-pointer"
-                >
-                  {t("co.next")} <ArrowRight className="w-6 h-6" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!hasPhone || sending}
-                  onClick={send}
-                  className="flex-1 flex items-center justify-center gap-3 rounded-2xl bg-[#25D366] text-white text-xl font-bold py-4 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-                >
-                  <MessageCircle className="w-7 h-7" /> {t("co.sendWa")}
-                </button>
-              )}
-            </div>
-          </div>
+        <div className="wo-bar">
+          {step === 1 && count > 0 && <p className="wo-bar-sum"><span>{count} {t("co.items")}</span><b>{rupees(total)}</b></p>}
+          {actions}
         </div>
       )}
     </div>

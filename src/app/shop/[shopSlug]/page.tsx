@@ -1,14 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Anybody, Instrument_Sans } from "next/font/google";
 import { loadPublicStore } from "@/lib/data/public-store";
 import { shortShopName } from "@/lib/utils";
+import { siteFonts } from "@/components/site/fonts";
 import { CustomerSite } from "@/components/site/site";
 import "./site.css";
-
-/** Stretchy display face: headlines widen as they scroll, like cloth being pulled flat. */
-const display = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--font-ws-display", display: "swap" });
-const text = Instrument_Sans({ subsets: ["latin"], variable: "--font-ws-text", display: "swap" });
 
 interface PageProps {
   params: Promise<{ shopSlug: string }>;
@@ -37,7 +33,7 @@ export default async function ShopSitePage({ params }: PageProps) {
   const data = await loadPublicStore(shopSlug);
   if (!data) notFound();
   return (
-    <div className={`${display.variable} ${text.variable}`}>
+    <div className={siteFonts}>
       <CustomerSite shop={data.shop} services={data.services} />
     </div>
   );

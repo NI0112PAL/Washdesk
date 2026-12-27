@@ -1,5 +1,6 @@
 import { formatCurrency, formatDate, generateOrderDisplay, getTrackingUrl } from "@/lib/utils";
 import { mapsLink, type LatLng } from "@/lib/delivery";
+import { formatDay } from "@/lib/order-dates";
 import type { Customer, Order, Store } from "@/lib/types/database";
 
 export type NotifyType = "created" | "ready" | "update";
@@ -38,9 +39,11 @@ export function buildOrderMessage(
 export interface CustomerRequest {
   name: string;
   phone: string;
-  address: string;
+  address: string; // home address, pick & drop only
   pickup: boolean; // true = shop collects from home (and drops back), false = customer drops at shop
   note: string;
+  /** "YYYY-MM-DD": the day the customer wants the clothes back. */
+  deliveryDate?: string;
   lines: { name: string; service: string; qty: number; price: number }[];
   /** Pick & drop extras (only when pickup). deliveryFee null = shop confirms. */
   express?: boolean;
@@ -65,9 +68,10 @@ export function buildCustomerRequestMessage(storeName: string, r: CustomerReques
     "",
     `Name: ${r.name}`,
     `Phone: ${r.phone}`,
-    pick ? `Please PICK UP & DROP at: ${r.address}` : `I will bring the clothes to the shop. Address: ${r.address}`,
+    pick ? `Please PICK UP & DROP at: ${r.address}` : "I will bring the clothes to the shop",
     pick && r.location ? `Location: ${mapsLink(r.location)}` : null,
     pick && r.distanceKm != null ? `Distance: ${r.distanceKm} km` : null,
+    r.deliveryDate ? `Delivery date: ${formatDay(r.deliveryDate, "en", true)}` : null,
     "",
     "Clothes:",
     ...rows,
