@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { loadPublicStore } from "@/lib/data/public-store";
 import { shortShopName } from "@/lib/utils";
+import { siteFonts } from "@/components/site/fonts";
 import { OrderClient, OrderNotFound } from "./order-client";
+import "./order.css";
 
 interface PageProps {
   params: Promise<{ shopSlug: string }>;
@@ -17,9 +19,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0b2250" };
+
 export default async function OrderPage({ params }: PageProps) {
   const { shopSlug } = await params;
   const data = await loadPublicStore(shopSlug);
-  if (!data) return <OrderNotFound />;
-  return <OrderClient shop={data.shop} services={data.services} />;
+  return (
+    <div className={siteFonts}>
+      {data ? <OrderClient shop={data.shop} services={data.services} /> : <OrderNotFound />}
+    </div>
+  );
 }

@@ -65,8 +65,8 @@ export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order:
       <ul className="space-y-2">
         {visible.map((e) =>
           e.kind === "track" ? (
-            <li key={`t-${e.token}`} className="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3">
-              <div className="min-w-0 flex-1">
+            <li key={`t-${e.token}`} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-200 p-3">
+              <div className="min-w-0 flex-[1_1_9.5rem]">
                 <p className="text-xl font-bold text-navy leading-tight">{generateOrderDisplay(e.orderNumber)}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <StatusBadge status={live[e.token]?.order_status ?? e.status} />
@@ -79,14 +79,14 @@ export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order:
               </div>
               <a
                 href={`/track/${encodeURIComponent(e.slug)}/${encodeURIComponent(e.token)}`}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-primary text-white text-lg font-bold px-4 py-3 active:scale-95"
+                className="grow sm:grow-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white text-lg font-bold px-4 py-3 active:scale-95"
               >
                 {t("co.track")} <ArrowRight className="w-5 h-5" />
               </a>
             </li>
           ) : (
-            <li key={`r-${e.id}`} className="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3">
-              <div className="min-w-0 flex-1">
+            <li key={`r-${e.id}`} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-200 p-3">
+              <div className="min-w-0 flex-[1_1_9.5rem]">
                 <p className="text-lg font-bold text-navy leading-tight">
                   {t("co.sentOn")} · {formatDateShort(e.at)}
                 </p>
@@ -102,7 +102,7 @@ export function MyOrders({ slug, onReorder }: { slug: string; onReorder: (order:
               <button
                 type="button"
                 onClick={() => onReorder(e)}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border-2 border-gold bg-gold-soft text-navy text-lg font-bold px-3 py-3 active:scale-95 cursor-pointer"
+                className="grow sm:grow-0 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-gold bg-gold-soft text-navy text-lg font-bold px-3 py-3 active:scale-95 cursor-pointer"
               >
                 <RotateCcw className="w-5 h-5" /> {t("co.orderAgain")}
               </button>
