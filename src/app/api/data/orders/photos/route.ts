@@ -1,20 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Order, OrderPhoto, OrderRequest } from "@/lib/mongodb/models";
 import { assertStore, assertStores, errorResponse, isId, requireUser } from "@/lib/access";
-import { decodePhoto, PHOTO_STAGES } from "@/lib/photos";
+import { decodePhoto, PHOTO_STAGES, photoOut } from "@/lib/photos";
 
 type Owner = "order" | "request";
 const FIELD = { order: "order_id", request: "request_id" } as const;
 const isOwner = (v: unknown): v is Owner => v === "order" || v === "request";
-
-const out = (p: { _id: unknown; stage: string; created_at: Date }, refId: string) => ({
-  id: String(p._id),
-  ref_id: refId,
-  stage: p.stage,
-  // The time makes a retaken photo a new address, so no browser shows the old one.
-  url: `/api/order-photo/${p._id}?v=${p.created_at.getTime()}`,
-  created_at: p.created_at.toISOString(),
-});
 
 /** Bag photos of orders or customer requests: ?owner=order|request&ids=a,b,c (without the picture data). */
 export async function GET(request: NextRequest) {
@@ -26,7 +17,7 @@ export async function GET(request: NextRequest) {
     const field = FIELD[owner];
     const photos = await OrderPhoto.find({ [field]: { $in: ids } }).select("-data").sort({ created_at: 1 }).lean();
     if (photos.length) await assertStores(a, photos.map((p) => String(p.shop_id)), "orders.view");
-    return NextResponse.json({ photos: photos.map((p) => out(p, String(p[field]))) });
+    return NextResponse.json({ photos: photos.map((p) => photoOut(p, String(p[field]))) });
   } catch (e) {
     return errorResponse(e);
   }
@@ -56,7 +47,7 @@ export async function POST(request: NextRequest) {
       { shop_id: doc.shop_id, data, taken_by: a.user.id, created_at: new Date() },
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     ).select("-data").lean();
-    return NextResponse.json({ photo: out(photo!, id) });
+    return NextResponse.json({ photo: photoOut(photo!, id) });
   } catch (e) {
     return errorResponse(e);
   }

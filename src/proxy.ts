@@ -1,7 +1,7 @@
 import { jwtVerify } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/dashboard", "/orders", "/requests", "/customers", "/reports", "/stores", "/team", "/settings", "/super-admin", "/onboarding"];
+const PROTECTED = ["/dashboard", "/orders", "/requests", "/customers", "/photos", "/reports", "/stores", "/team", "/settings", "/super-admin", "/onboarding"];
 const COOKIE_NAME = "washdesk_token";
 const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "washdesk-dev-only-secret");
 

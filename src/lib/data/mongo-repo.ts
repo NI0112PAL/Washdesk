@@ -221,6 +221,14 @@ export const mongoRepo: Repo = {
     return j.photo;
   },
 
+  async listCustomerPhotos(storeIds, search, limit, offset) {
+    const params = new URLSearchParams({ storeIds: storeIds.join(","), search, limit: String(limit), offset: String(offset) });
+    const res = await fetch(`/api/data/photos?${params}`);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Failed to load photos");
+    return j;
+  },
+
   async listRequests(storeIds, view) {
     const params = new URLSearchParams({ storeIds: storeIds.join(","), view });
     const res = await fetch(`/api/data/requests?${params}`);

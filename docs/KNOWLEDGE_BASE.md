@@ -22,6 +22,7 @@ Laundry & dry-cleaning POS/SaaS. Next.js 16 (App Router) + React 19 + Tailwind 4
 | `/orders/[id]` | Order detail, status stepper, payment |
 | `/orders/[id]/print` | 80mm thermal bill + garment tags (QR) |
 | `/settings` | Shop details, UPI, WhatsApp key, rate list CRUD |
+| `/photos` | All bag photos, customer by customer; search by name, phone or order number |
 | `/super-admin` | Orgs, stores, plans management (super_admin role) |
 | `/shop/[shopSlug]` | Public customer website (3D scroll site, live prices, links to `/order`). Shop details, delivery charges and rates come from Settings; its orders arrive in Requests. Staff open/share it from Settings ("Your website"), Dashboard and Stores. The sample shop `/shop/demo` reads the demo admin's edits from the same browser (`lib/data/use-public-shop.ts`). Code in `components/site`, media in `public/site` |
 | `/track/[shopSlug]/[orderNumber]` | Public SSR order tracking + UPI pay |

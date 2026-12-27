@@ -9,6 +9,7 @@ export const EXTRA = {
 
   // nav / shell
   "nav.customers": ["Customers", "ग्राहक", "ગ્રાહકો"],
+  "nav.photos": ["Bag photos", "पोटली की फ़ोटो", "પોટલીના ફોટા"],
   "nav.reports": ["Reports", "रिपोर्ट", "રિપોર્ટ"],
   "nav.stores": ["Stores", "स्टोर", "સ્ટોર"],
   "nav.team": ["Team", "टीम", "ટીમ"],
@@ -191,6 +192,12 @@ export const EXTRA = {
   "photo.checkHint": ["Match it with the first photo, then take a photo of the bag you are handing over.", "पहली फ़ोटो से मिलाएँ, फिर दी जा रही पोटली की फ़ोटो लें।", "પહેલા ફોટા સાથે મેળવો, પછી આપી રહ્યા છો તે પોટલીનો ફોટો લો."],
   "photo.deliverWithout": ["Deliver without photo", "बिना फ़ोटो डिलीवर करें", "ફોટો વગર ડિલિવર કરો"],
   "photo.saved": ["Photo saved", "फ़ोटो सेव हो गई", "ફોટો સેવ થયો"],
+  "photo.pageHint": ["Each customer's pickup and delivery photos together. Photos are kept for {n} days.", "हर ग्राहक की लेते और देते समय की फ़ोटो एक साथ। फ़ोटो {n} दिन तक रहती हैं।", "દરેક ગ્રાહકના લેતી અને આપતી વખતના ફોટા એકસાથે. ફોટા {n} દિવસ સુધી રહે છે."],
+  "photo.search": ["Search by name, phone or order number", "नाम, फ़ोन या ऑर्डर नंबर से खोजें", "નામ, ફોન અથવા ઓર્ડર નંબરથી શોધો"],
+  "photo.noneYet": ["No bag photos yet", "अभी कोई पोटली की फ़ोटो नहीं", "હજુ પોટલીનો કોઈ ફોટો નથી"],
+  "photo.noMatch": ["No bag photos found", "कोई फ़ोटो नहीं मिली", "કોઈ ફોટો મળ્યો નહીં"],
+  "photo.noneYetDesc": ["Take a photo when you collect the bag and when you deliver it. Both show here.", "पोटली लेते समय और देते समय फ़ोटो लें। दोनों यहाँ दिखेंगी।", "પોટલી લેતી વખતે અને આપતી વખતે ફોટો લો. બંને અહીં દેખાશે."],
+  "photo.notOrderYet": ["Order not made yet", "ऑर्डर अभी नहीं बना", "ઓર્ડર હજુ બન્યો નથી"],
   "photo.unreadable": ["This photo could not be opened. Please take it again.", "यह फ़ोटो नहीं खुली। फिर से लें।", "આ ફોટો ખૂલ્યો નહીં. ફરીથી લો."],
 
   // reports

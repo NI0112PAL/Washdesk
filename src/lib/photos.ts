@@ -20,6 +20,18 @@ export function decodePhoto(dataUrl: unknown): Buffer | null {
   return isJpeg ? bytes : null;
 }
 
+/** Photo document -> what the shop's screens get: no picture data, only its address. */
+export function photoOut(p: { _id: unknown; stage: PhotoStage; created_at: Date }, refId: string): OrderPhoto {
+  return {
+    id: String(p._id),
+    ref_id: refId,
+    stage: p.stage,
+    // The time makes a retaken photo a new address, so no browser shows the old one.
+    url: `/api/order-photo/${p._id}?v=${p.created_at.getTime()}`,
+    created_at: p.created_at.toISOString(),
+  };
+}
+
 /** Photos of one order, by stage. */
 export function photosByStage(photos: OrderPhoto[]): Partial<Record<PhotoStage, OrderPhoto>> {
   return Object.fromEntries(photos.map((p) => [p.stage, p]));

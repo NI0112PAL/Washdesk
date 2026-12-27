@@ -20,6 +20,7 @@ import type {
   User,
 } from "@/lib/types/database";
 import type { AdminStore } from "@/lib/types/database";
+import type { PhotoPage } from "@/lib/photo-groups";
 import type { AdminOverview } from "@/lib/admin-overview";
 
 /** Everything the app needs to know about the signed-in person. */
@@ -171,6 +172,8 @@ export interface Repo {
   listPhotos(owner: PhotoOwner, ids: string[]): Promise<OrderPhoto[]>;
   /** image = JPEG data URL from shrinkPhoto(). Replaces the earlier photo of that stage until the order is delivered. */
   savePhoto(owner: PhotoOwner, id: string, stage: PhotoStage, image: string): Promise<OrderPhoto>;
+  /** Every bag photo of these stores, customer by customer. search = name, mobile or order number. */
+  listCustomerPhotos(storeIds: string[], search: string, limit: number, offset: number): Promise<PhotoPage>;
 
   // customer order requests (from the public order page)
   /** "new" = waiting for staff; "done" = already converted or dismissed. */

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Cake, ChevronLeft, ChevronRight, Link2, MessageCircle, Phone, Search, Users } from "lucide-react";
+import { Cake, Camera, ChevronLeft, ChevronRight, Link2, MessageCircle, Phone, Search, Users } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Avatar, Button, Card, EmptyState, PageHeader, Select, Skeleton } from "@/components/ui";
@@ -93,6 +93,7 @@ export default function CustomersPage() {
                 <a href={`tel:${r.customer.phone}`} aria-label="Call"><Button variant="ghost" size="sm" className="px-2.5"><Phone className="w-4 h-4" /></Button></a>
                 <a href={getWhatsAppUrl(r.customer.phone, "")} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Button variant="ghost" size="sm" className="px-2.5 text-emerald-700"><MessageCircle className="w-4 h-4" /></Button></a>
                 <Button variant="outline" size="sm" onClick={() => void sendOrdersLink(r.customer.id)} title={t("cust.ordersLinkHint")}><Link2 className="w-4 h-4" /> {t("cust.ordersLink")}</Button>
+                {can("orders.view") && <Link href={`/photos?q=${r.customer.phone}`} title={t("nav.photos")} aria-label={t("nav.photos")}><Button variant="outline" size="sm" className="px-2.5" tabIndex={-1}><Camera className="w-4 h-4" /></Button></Link>}
                 {can("orders.view") && <Link href={`/orders?q=${r.customer.phone}`}><Button variant="outline" size="sm">{t("nav.orders")}</Button></Link>}
               </>
             );

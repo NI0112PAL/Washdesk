@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Camera,
   BarChart3,
   Bell,
   Building2,
@@ -52,6 +53,7 @@ const NAV: NavItem[] = [
   { href: "/orders/new", labelKey: "nav.newOrder", icon: PlusCircle, perm: "orders.create" },
   { href: "/requests", labelKey: "nav.requests", icon: Inbox, perm: "orders.view" },
   { href: "/customers", labelKey: "nav.customers", icon: Users, perm: "customers.view" },
+  { href: "/photos", labelKey: "nav.photos", icon: Camera, perm: "orders.view" },
   { href: "/reports", labelKey: "nav.reports", icon: BarChart3, perm: "reports.view" },
   { href: "/stores", labelKey: "nav.stores", icon: Building2, perm: "stores.manage" },
   { href: "/team", labelKey: "nav.team", icon: UserCircle2, perm: "team.manage" },

@@ -25,6 +25,7 @@ import { DEMO_CATALOG, DEMO_TRACKING_STORE } from "@/lib/demo-data";
 import { deliverySettings, quoteDelivery, storeLocation } from "@/lib/delivery";
 import { overviewFromRecords } from "@/lib/admin-overview";
 import { isDob } from "@/lib/dates";
+import { groupPhotos, type PhotoEntry } from "@/lib/photo-groups";
 import { buildDemoRequest, validateRequest } from "./demo-requests";
 import type {
   CustomerSummary,
@@ -635,6 +636,24 @@ export const demoRepo: Repo = {
     const photo: OrderPhoto = { id: uid("photo"), ref_id: id, stage, url: image, created_at: new Date().toISOString() };
     savePhotos([...photos.filter((p) => !same(p)), photo]);
     return photo;
+  },
+
+  async listCustomerPhotos(storeIds, search, limit, offset) {
+    const db = load();
+    const allowed = new Set(accessibleStores(db).map((s) => s.id).filter((id) => storeIds.includes(id)));
+    const photos = loadPhotos();
+    const requests = await fetchDemoRequests();
+    const entries = [...new Set(photos.map((p) => p.ref_id))].flatMap((id): PhotoEntry[] => {
+      const mine = photos.filter((p) => p.ref_id === id);
+      const o = db.orders.find((x) => x.id === id);
+      if (o) {
+        const c = db.customers.find((x) => x.id === o.customer_id);
+        return [{ id, shop_id: o.shop_id, order_number: o.order_number, order_status: o.order_status, created_at: o.created_at, photos: mine, name: c?.name ?? "", phone: c?.phone ?? "" }];
+      }
+      const r = requests.find((x) => x.id === id);
+      return r ? [{ id, shop_id: r.shop_id, order_number: null, order_status: null, created_at: r.created_at, photos: mine, name: r.name, phone: r.phone }] : [];
+    });
+    return groupPhotos(entries.filter((e) => allowed.has(e.shop_id)), search, offset, limit);
   },
 
   // Requests come from customers on other devices, so the demo inbox lives on the server (see demo-requests.ts).

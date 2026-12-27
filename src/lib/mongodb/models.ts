@@ -351,6 +351,8 @@ const OrderPhotoSchema = new Schema<IOrderPhoto>({
   // MongoDB deletes the photo by itself this long after it was taken.
   created_at: { type: Date, default: Date.now, expires: PHOTO_KEEP_DAYS * 24 * 60 * 60 },
 });
+// Holds everything the "Bag photos" list needs, so listing never reads the pictures from disk.
+OrderPhotoSchema.index({ shop_id: 1, order_id: 1, request_id: 1, stage: 1, created_at: 1, _id: 1 });
 
 // ---------- Counter (for auto-incrementing order numbers per store) ----------
 export interface ICounter {
