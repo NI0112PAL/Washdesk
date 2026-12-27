@@ -83,8 +83,8 @@ export function CustomerSite({ data }: { data: PublicStorePayload }) {
       </main>
 
       {motion && (
-        <button type="button" className="ws-motion" onClick={toggleMotion} aria-label={motion === "full" ? "Pause motion" : undefined}>
-          {motion === "full" ? <Pause size={18} /> : <><Play size={18} /> {motion === "calm" ? "Turn on full motion" : "Play motion"}</>}
+        <button type="button" className="ws-motion" onClick={toggleMotion} aria-label={motion === "full" ? "Pause motion" : motion === "calm" ? "Turn on full motion" : "Play motion"}>
+          {motion === "full" ? <Pause size={18} /> : <><Play size={18} /> <span>{motion === "calm" ? "Turn on full motion" : "Play motion"}</span></>}
         </button>
       )}
 
