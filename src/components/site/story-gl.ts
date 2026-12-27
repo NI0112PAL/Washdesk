@@ -3,17 +3,14 @@ import type { Motion } from "./motion";
 /**
  * Draws the scroll story: six pieces of real footage on one canvas, joined by shader transitions
  * (drum door, spin, steam, iron stroke, cloth fold).
- *
- * Clips after the hero carry a cloth mask under the picture (picture 1600x900, mask 800x450 bottom left),
- * which is how the visitor's chosen colour goes on real cloth while creases and light stay as filmed.
  */
 export const CLIPS = [
-  { name: "hero", mask: false, focus: [0.62, 0.45], lum: 1 },
-  { name: "wash", mask: true, focus: [0.51, 0.508], lum: 0.36 },
-  { name: "dry", mask: true, focus: [0.6, 0.45], lum: 0.8 },
-  { name: "steam", mask: true, focus: [0.46, 0.6], lum: 0.55 },
-  { name: "press", mask: false, focus: [0.36, 0.5], lum: 1 },
-  { name: "fold", mask: true, focus: [0.46, 0.55], lum: 0.2 },
+  { name: "hero", focus: [0.62, 0.45] },
+  { name: "wash", focus: [0.51, 0.508] },
+  { name: "dry", focus: [0.6, 0.45] },
+  { name: "steam", focus: [0.46, 0.6] },
+  { name: "press", focus: [0.36, 0.5] },
+  { name: "fold", focus: [0.46, 0.55] },
 ] as const;
 /** When each clip hands over to the next, in story units. */
 export const CUTS = [[0.12, 1.5], [2.7, 3.6], [4.7, 5.5], [6.6, 7.4], [8.4, 9.2]] as const;
@@ -26,20 +23,16 @@ const VERT = "attribute vec2 p;varying vec2 s;void main(){s=vec2(p.x*.5+.5,.5-p.
 const FRAG = `precision highp float;
 varying vec2 s;
 uniform sampler2D A,B;
-uniform vec2 res;uniform vec3 vA,vB,tint;uniform vec2 mA,mB;uniform float mode,p,time,calm;
+uniform vec2 res;uniform vec3 vA,vB;uniform float mode,p,time,calm;
 float hash(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5);}
 float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 q){float a=0.,w=.5;for(int i=0;i<5;i++){a+=w*noise(q);q=q*2.03+vec2(1.7,9.2);w*=.5;}return a;}
+float fbm(vec2 q){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*noise(q);q=q*2.03+vec2(1.7,9.2);w*=.5;}return a;}
 vec2 uvOf(vec2 q,vec3 v){float ar=res.x/res.y;vec2 k=ar>${PIC.toFixed(5)}?vec2(1.,${PIC.toFixed(5)}/ar):vec2(ar/${PIC.toFixed(5)},1.);
  vec2 h=k/v.z*.5;vec2 c=vec2(h.x<.5?clamp(v.x,h.x,1.-h.x):v.x,h.y<.5?clamp(v.y,h.y,1.-h.y):v.y);return c+(q-.5)*2.*h;}
-vec3 pick(sampler2D t,vec2 uv,vec2 m){uv=1.-abs(1.-mod(uv,2.));uv=clamp(uv,.002,.998);
- vec3 c=texture2D(t,m.x>.5?vec2(uv.x,uv.y*.66667):uv).rgb;
- if(m.x>.5){float k=smoothstep(.06,.7,texture2D(t,vec2(uv.x*.5,.66667+uv.y*.33333)).r);
-  float l=pow(dot(c,vec3(.3,.59,.11))/m.y,1.35);vec3 d=tint*l;d=mix(d,vec3(1.),smoothstep(1.05,2.6,l)*.55);c=mix(c,clamp(d,0.,1.),k);}
- return c;}
-vec3 a(vec2 q){return pick(A,uvOf(q,vA),mA);}
-vec3 b(vec2 q){return pick(B,uvOf(q,vB),mB);}
+vec3 pick(sampler2D t,vec2 uv){uv=1.-abs(1.-mod(uv,2.));return texture2D(t,clamp(uv,.002,.998)).rgb;}
+vec3 a(vec2 q){return pick(A,uvOf(q,vA));}
+vec3 b(vec2 q){return pick(B,uvOf(q,vB));}
 vec2 spin(vec2 q,float r){vec2 d=(q-.5)*vec2(res.x/res.y,1.);r*=smoothstep(1.3,0.,length(d));float c=cos(r),n=sin(r);
  return mat2(c,-n,n,c)*d*vec2(res.y/res.x,1.)+.5;}
 void main(){
@@ -48,13 +41,13 @@ void main(){
  else if(mode<1.5){ // the sunny line is seen through the door glass, then the drum takes over
   vec2 u=uvOf(s,vB);float d=length((u-vec2(.51,.508))*vec2(${PIC.toFixed(5)},1.))/${GLASS_R};
   float px=vB.z*${GLASS_R}*res.y*max(1.,ar/${PIC.toFixed(5)});float in_=smoothstep(1.,1.-3./px-.004,d);
-  vec3 m=pick(B,u,mB);vec2 bulge=(s-.5)*(1.-.12*p*(1.-d*d))+.5;
+  vec3 m=pick(B,u);vec2 bulge=(s-.5)*(1.-.12*p*(1.-d*d))+.5;
   vec3 h=a(bulge);h*=1.-.55*smoothstep(.72,1.,d)*smoothstep(.0,.3,p);h+=.10*smoothstep(.35,0.,abs(d-.86+.1*sin(atan(u.y-.5,u.x-.51)*2.)))*smoothstep(.1,.5,p);
   c=mix(m,mix(h,m,smoothstep(.62,.98,p+.10*(fbm(u*7.)-.5))),in_);}
  else if(mode<2.5&&calm>.5)c=mix(a(s),b(s),smoothstep(.25,.75,p));
  else if(mode<2.5){float e=p*p*(3.-2.*p),w=sin(p*3.14159);vec3 x=vec3(0.),y=vec3(0.);
-  for(int i=0;i<8;i++){float j=(float(i)+hash(s*res))/8.-.5;x+=a(spin(s,3.2*e+j*w*.9));y+=b(spin(s,-3.2*(1.-e)+j*w*.9));}
-  c=mix(x,y,smoothstep(.35,.65,p))/8.;}
+  for(int i=0;i<6;i++){float j=(float(i)+hash(s*res))/6.-.5;x+=a(spin(s,3.2*e+j*w*.9));y+=b(spin(s,-3.2*(1.-e)+j*w*.9));}
+  c=mix(x,y,smoothstep(.35,.65,p))/6.;}
  else if(mode<3.5){vec2 q=s*vec2(ar,1.);float n=fbm(q*2.4+vec2(time*.1,time*.35+p*1.5));float w=sin(p*3.14159);
   c=mix(a(s+(n-.5)*.05*w),b(s+(n-.5)*.05*w),smoothstep(-.12,.12,p*1.5-.25-n));
   c=mix(c,vec3(.95,.96,.97),clamp(w*1.25*smoothstep(.25,.75,n+w*.3),0.,.93));}
@@ -95,17 +88,18 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  const loc = { A: u("A"), B: u("B"), res: u("res"), vA: u("vA"), vB: u("vB"), tint: u("tint"), mA: u("mA"), mB: u("mB"), mode: u("mode"), p: u("p"), time: u("time"), calm: u("calm") };
+  const loc = { A: u("A"), B: u("B"), res: u("res"), vA: u("vA"), vB: u("vB"), mode: u("mode"), p: u("p"), time: u("time"), calm: u("calm") };
   gl.uniform1i(loc.A, 0);
   gl.uniform1i(loc.B, 1);
 
   let dead = false, running = false, raf = 0, t = 0;
-  const tint = [0.1, 0.2, 0.55], want = [...tint];
+  let dirty = true; // something changed since the last drawing
   const mouse = [0, 0], at = [0, 0];
 
   const upload = (tex: WebGLTexture, src: TexImageSource) => {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+    dirty = true;
   };
   const watched = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
   const clips: Clip[] = CLIPS.map((c, i) => {
@@ -135,18 +129,18 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     return clip;
   });
 
-  // fetch the later clips one after another once the hero is on its way, so the first screen is not slowed
-  let queue = 1;
-  const next = () => {
-    if (dead || reduced || queue >= clips.length) return;
-    const v = clips[queue++].video;
-    v.addEventListener("canplaythrough", next, { once: true });
-    v.addEventListener("error", next, { once: true });
-    v.preload = "auto";
-    v.load();
+  // a clip is fetched when the story is one step away from it, so a slow connection or a small memory is not filled up front
+  let loaded = 0;
+  const load = (upTo: number) => {
+    if (dead || reduced) return;
+    while (loaded < Math.min(upTo, FOLD)) {
+      const v = clips[++loaded].video;
+      v.preload = "auto";
+      v.load();
+    }
   };
   const loadStills = () => clips.forEach((c, i) => { if (!c.still.src) c.still.src = `/site/story/${CLIPS[i].name}.jpg`; });
-  const starter = window.setTimeout(() => { loadStills(); next(); }, 1200);
+  const starter = window.setTimeout(() => { loadStills(); load(1); }, 1200);
 
   const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   const where = () => {
@@ -201,12 +195,18 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
   const draw = (now: number) => {
     if (dead) return;
     const w = where();
-    for (let k = 0; k < 3; k++) tint[k] += (want[k] - tint[k]) * 0.09;
-    for (let k = 0; k < 2; k++) at[k] += (mouse[k] - at[k]) * 0.05;
+    for (let k = 0; k < 2; k++) {
+      const step = (mouse[k] - at[k]) * 0.05;
+      if (Math.abs(step) > 0.0005) { at[k] += step; dirty = true; }
+    }
+    if (t > 0.05) load(w.i + 1);
     clips.forEach((c, i) => {
       if (visible(i)) feed(i);
       else if (i !== FOLD && !c.video.paused) c.video.pause();
     });
+    // the footage has 25 new pictures a second and the screen asks for 60 or more: skip the ones that would look the same
+    if (running && !dirty && w.p === 0) return;
+    dirty = false;
     const b = Math.min(w.i + 1, FOLD);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, clips[w.i].tex);
@@ -216,9 +216,6 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     gl.uniform2f(loc.res, canvas.width, canvas.height);
     gl.uniform3fv(loc.vA, view(w.i, w.p, w.p > 0));
     gl.uniform3fv(loc.vB, view(b, w.p, false));
-    gl.uniform3fv(loc.tint, tint);
-    gl.uniform2f(loc.mA, CLIPS[w.i].mask ? 1 : 0, CLIPS[w.i].lum);
-    gl.uniform2f(loc.mB, CLIPS[b].mask ? 1 : 0, CLIPS[b].lum);
     gl.uniform1f(loc.mode, w.p > 0 ? w.i + 1 : 0);
     gl.uniform1f(loc.p, reduced && w.p > 0 ? (w.p < 0.5 ? 0.001 : 0.999) : w.p);
     gl.uniform1f(loc.time, now / 1000);
@@ -231,8 +228,9 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     raf = requestAnimationFrame(loop);
   };
   const resize = () => {
-    // the footage is 1600 wide, so more than about two million pixels only costs speed
-    const d = Math.min(window.devicePixelRatio || 1, Math.max(0.75, Math.sqrt(2e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight))));
+    // the footage is 1600 wide, so more than its own size only costs speed
+    const d = Math.min(window.devicePixelRatio || 1, Math.max(0.6, Math.sqrt(1.44e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight))));
+    dirty = true;
     canvas.width = Math.round(canvas.clientWidth * d);
     canvas.height = Math.round(canvas.clientHeight * d);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -243,12 +241,9 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
   return {
     setTime(v: number) {
       t = v;
+      dirty = true;
       if (v > 0.05) loadStills();
       if (!running) draw(0);
-    },
-    setTint(hex: string) {
-      for (let k = 0; k < 3; k++) want[k] = parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16) / 255;
-      if (reduced || !running) { tint.splice(0, 3, ...want); if (!running) draw(0); }
     },
     setPointer(x: number, y: number) { mouse[0] = x; mouse[1] = y; },
     setRunning(on: boolean) {

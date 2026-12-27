@@ -29,7 +29,7 @@ export function Rates({ services, type: picked, onType, orderHref }: {
 
   return (
     <section id="rates" className="ws-rates">
-      <Glass className="ws-rates-glass" radius={36} bezel={30} strength={70}>
+      <Glass className="ws-rates-glass" radius={36}>
         <h2>Know the price before you book</h2>
         {types.length === 0 ? (
           <p className="ws-rates-none">The price list is being updated. Book a pickup and the shop will confirm the price with you.</p>

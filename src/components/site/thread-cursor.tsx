@@ -3,12 +3,13 @@
 import { useEffect, useRef } from "react";
 import type { Motion } from "./motion";
 
-const N = 22; // points in the thread
-const SEG = 7; // px between them
+const N = 11; // points in the thread
+const SEG = 5; // px between them
+const BOX = 400; // the canvas is only this big and moves with the pointer
 
 /**
- * The pointer is a sewn-on gold button pulling a loose length of thread. The button sits exactly on the pointer;
- * the thread trails, sags and coils. Over links the button grows and turns. Mouse only, and only with full motion.
+ * A gold button hangs from the pointer on a loose length of thread that trails, sags and coils. The real pointer stays,
+ * so pointing never waits for this drawing. Over links the button grows and turns. Mouse only, and only with full motion.
  */
 export function ThreadCursor({ motion }: { motion: Motion }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -20,15 +21,14 @@ export function ThreadCursor({ motion }: { motion: Motion }) {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || motion !== "full") return;
 
     const root = document.documentElement;
-    let raf = 0, x = 0, y = 0, shown = false, typing = false, over = false, down = false;
+    let raf = 0, scale = 1, x = 0, y = 0, shown = false, typing = false, over = false, down = false;
     let size = 1, spin = 0, alpha = 0;
     const p = Array.from({ length: N }, () => ({ x: 0, y: 0, ox: 0, oy: 0 }));
 
     const fit = () => {
       const d = Math.min(window.devicePixelRatio, 2);
-      canvas.width = innerWidth * d;
-      canvas.height = innerHeight * d;
-      g.setTransform(d, 0, 0, d, 0, 0);
+      canvas.width = canvas.height = BOX * d;
+      scale = d;
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -36,7 +36,6 @@ export function ThreadCursor({ motion }: { motion: Motion }) {
       y = e.clientY;
       if (!shown) {
         shown = true;
-        root.classList.add("ws-cursor-on");
         p.forEach((q, i) => { q.x = q.ox = x; q.y = q.oy = y + i; });
       }
       const el = e.target instanceof Element ? e.target : null;
@@ -75,7 +74,10 @@ export function ThreadCursor({ motion }: { motion: Motion }) {
           else { a.x += dx * m * 0.5; a.y += dy * m * 0.5; b.x -= dx * m * 0.5; b.y -= dy * m * 0.5; }
         }
       }
-      g.clearRect(0, 0, innerWidth, innerHeight);
+      canvas.style.transform = `translate(${x}px, ${y}px)`;
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.clearRect(0, 0, BOX, BOX);
+      g.translate(BOX / 2 - x, BOX / 2 - y);
       if (alpha > 0.01) {
         g.globalAlpha = alpha;
         g.lineCap = g.lineJoin = "round";
@@ -87,9 +89,9 @@ export function ThreadCursor({ motion }: { motion: Motion }) {
         };
         g.strokeStyle = "rgb(11 34 80 / .35)"; g.lineWidth = 3.4; path();
         g.strokeStyle = "#e9b957"; g.lineWidth = 2; path();
-        const r = 9 * size;
+        const r = 8 * size;
         g.save();
-        g.translate(x, y);
+        g.translate(p[N - 1].x, p[N - 1].y);
         g.rotate(spin);
         g.fillStyle = "#e3b565"; g.strokeStyle = "#0b2250"; g.lineWidth = 1.5;
         g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke();
@@ -112,7 +114,6 @@ export function ThreadCursor({ motion }: { motion: Motion }) {
     root.addEventListener("pointerleave", leave);
     return () => {
       cancelAnimationFrame(raf);
-      root.classList.remove("ws-cursor-on");
       window.removeEventListener("resize", fit);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", press);

@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Glass } from "./glass";
 import type { Motion } from "./motion";
 import { CUTS, STORY_END, type StoryGL } from "./story-gl";
 
-/** `width` = how far the big word stretches while it is on screen. Order matches CLIPS after the hero. */
+/** `width` = how wide the big word is set. Order matches CLIPS after the hero. */
 const STEPS = [
   { word: "Washed", width: 104, text: "Cotton gets a wash. Silk, wool and suits get dry cleaned. Tell us about a stain and it is treated first." },
   { word: "Dried", width: 122, text: "Aired on a line, so it does not come back stiff or stretched." },
@@ -17,25 +16,15 @@ const STEPS = [
   { word: "Folded", width: 114, text: "Packed and brought home. You get a link on WhatsApp to see where your order is." },
 ] as const;
 
-const DYES = [
-  { name: "Rani pink", hex: "#c2185f" },
-  { name: "Marigold", hex: "#e58a12" },
-  { name: "Indigo", hex: "#27408f" },
-  { name: "Bottle green", hex: "#17674a" },
-  { name: "White", hex: "#ecebe6" },
-] as const;
-
 /** From when to when a step has the screen to itself, in story units. */
 const span = (i: number) => [CUTS[i][1] - 0.15, i + 1 < CUTS.length ? CUTS[i + 1][0] : STORY_END] as const;
 
-/** Clothes on a sunny line; the scroll closes them into the machine door and follows one shirt until it is folded. */
+/** Clothes on a sunny line; the scroll closes them into the machine door and follows the wash until it is folded. */
 export function Journey({ orderHref, motion }: { orderHref: string; motion: Motion }) {
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const storyRef = useRef<StoryGL | null>(null);
-  const [dye, setDye] = useState<string>(DYES[0].hex);
-  const dyeRef = useRef<string>(DYES[0].hex);
 
   useEffect(() => {
     const root = rootRef.current, canvas = canvasRef.current, video = videoRef.current;
@@ -59,7 +48,6 @@ export function Journey({ orderHref, motion }: { orderHref: string; motion: Moti
       .then((m) => {
         if (dead) return;
         storyRef.current = m.createStoryGL(canvas, video, motion);
-        storyRef.current.setTint(dyeRef.current);
         push();
         // the canvas takes over from the plain video once it has something to show
         const show = () => canvas.setAttribute("data-on", "");
@@ -78,7 +66,7 @@ export function Journey({ orderHref, motion }: { orderHref: string; motion: Moti
           trigger: root,
           start: "top top",
           end: "bottom bottom",
-          scrub: still ? true : 0.6,
+          scrub: true,
         },
         onUpdate: push,
       });
@@ -88,7 +76,7 @@ export function Journey({ orderHref, motion }: { orderHref: string; motion: Moti
         const [a, b] = span(i);
         tl.fromTo(`.ws-cap-${i}`, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25 }, a);
         // words arrive squeezed and get pulled flat, like cloth
-        tl.fromTo(`.ws-cap-${i} h2`, { "--wd": 50 }, { "--wd": step.width, duration: 0.6, ease: "power2.out" }, a);
+        tl.fromTo(`.ws-cap-${i} h2`, { scaleX: 0.55 }, { scaleX: 1, duration: 0.6, ease: "power2.out" }, a);
         tl.fromTo(`.ws-cap-${i} p`, { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 }, a + 0.15);
         tl.fromTo(`.ws-dot-${i}`, { "--on": 0 }, { "--on": 1, duration: 0.2 }, a);
         if (i < STEPS.length - 1) {
@@ -96,7 +84,7 @@ export function Journey({ orderHref, motion }: { orderHref: string; motion: Moti
           tl.to(`.ws-dot-${i}`, { "--on": 0, duration: 0.2 }, b);
         }
       });
-      tl.fromTo([".ws-steps", ".ws-dye"], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, span(0)[0]);
+      tl.fromTo(".ws-steps", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, span(0)[0]);
       ScrollTrigger.create({
         trigger: root,
         start: "top bottom",
@@ -155,7 +143,7 @@ export function Journey({ orderHref, motion }: { orderHref: string; motion: Moti
         <ol className="ws-caps">
           {STEPS.map((s, i) => (
             <li key={s.word} className={`ws-cap ws-cap-${i}`}>
-              <h2>{s.word}</h2>
+              <h2 style={{ fontStretch: `${s.width}%` }}>{s.word}</h2>
               <p>{s.text}</p>
             </li>
           ))}
@@ -164,22 +152,6 @@ export function Journey({ orderHref, motion }: { orderHref: string; motion: Moti
           {STEPS.map((s, i) => (
             <button key={s.word} type="button" className={`ws-dot-${i}`} onClick={() => jump(i)}><span>{s.word}</span></button>
           ))}
-        </div>
-        <div className="ws-dye">
-          <Glass radius={28}>
-            <fieldset>
-              <legend>Colour the clothes</legend>
-              {DYES.map((d) => (
-                <label key={d.hex} title={d.name}>
-                  <input
-                    type="radio" name="ws-dye" value={d.hex} checked={dye === d.hex} aria-label={d.name}
-                    style={{ "--c": d.hex } as React.CSSProperties}
-                    onChange={() => { setDye(d.hex); dyeRef.current = d.hex; storyRef.current?.setTint(d.hex); }}
-                  />
-                </label>
-              ))}
-            </fieldset>
-          </Glass>
         </div>
       </div>
     </section>

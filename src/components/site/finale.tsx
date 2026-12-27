@@ -25,8 +25,8 @@ export function Finale({ shop, orderHref, motion }: { shop: SiteShop; orderHref:
     if (!root || motion !== "full") return;
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
-      gsap.fromTo(".ws-final-line", { "--wd": 50 }, {
-        "--wd": 112, ease: "none", scrollTrigger: { trigger: root, start: "top 75%", end: "top 5%", scrub: 0.6 },
+      gsap.fromTo(".ws-final-line", { scaleX: 0.55 }, {
+        scaleX: 1, ease: "none", scrollTrigger: { trigger: root, start: "top 75%", end: "top 5%", scrub: true },
       });
       gsap.fromTo(".ws-final-bg", { yPercent: -12 }, {
         yPercent: 6, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom bottom", scrub: true },
@@ -42,7 +42,7 @@ export function Finale({ shop, orderHref, motion }: { shop: SiteShop; orderHref:
         <span className="ws-final-line">Your clothes.</span>
         <span className="ws-final-line">Our problem.</span>
       </h2>
-      <Glass className="ws-final-glass" radius={44} bezel={34} strength={90}>
+      <Glass className="ws-final-glass" radius={44}>
         <Link className="ws-btn ws-btn-gold ws-btn-xl" href={orderHref}>Order a pickup</Link>
         <address>
           <strong>{shop.name}</strong>

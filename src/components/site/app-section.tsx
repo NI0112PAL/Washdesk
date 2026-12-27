@@ -18,11 +18,11 @@ export function AppSection({ orderHref, motion }: { orderHref: string; motion: M
     const ctx = gsap.context(() => {
       gsap.fromTo(".ws-phone", { rotateY: -58, rotateX: 18, rotateZ: 9, y: 120 }, {
         rotateY: 24, rotateX: 5, rotateZ: -3, y: -40, ease: "none",
-        scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.8 },
+        scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: true },
       });
       gsap.fromTo(".ws-phone img", { yPercent: 0 }, {
         yPercent: -30, ease: "none",
-        scrollTrigger: { trigger: root, start: "top 40%", end: "bottom 60%", scrub: 0.8 },
+        scrollTrigger: { trigger: root, start: "top 40%", end: "bottom 60%", scrub: true },
       });
     }, root);
     return () => ctx.revert();

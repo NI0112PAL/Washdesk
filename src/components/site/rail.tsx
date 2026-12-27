@@ -47,7 +47,7 @@ export function Rail({ services, onPick, motion }: { services: SiteService[]; mo
           start: "top top",
           end: () => `+=${dist()}`,
           pin: true,
-          scrub: 0.6,
+          scrub: true,
           invalidateOnRefresh: true,
           onUpdate: (t) => swing(gsap.utils.clamp(-9, 9, t.getVelocity() / 260)),
           onScrubComplete: () => swing(0),

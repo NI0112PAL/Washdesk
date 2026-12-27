@@ -30,7 +30,7 @@ export function Distance({ rules, orderHref, motion }: { rules: DeliverySettings
     const ctx = gsap.context(() => {
       gsap.fromTo(".ws-map-photo", { scale: 1.5, rotation: -14 }, {
         scale: 1.08, rotation: 0, ease: "none",
-        scrollTrigger: { trigger: root, start: "top 90%", end: "top top", scrub: 0.8 },
+        scrollTrigger: { trigger: root, start: "top 90%", end: "top top", scrub: true },
       });
     }, root);
     return () => ctx.revert();
