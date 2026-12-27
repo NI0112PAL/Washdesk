@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // Saving this page to the home screen installs the shop's ordering app, not the staff app.
     manifest: `/order/${encodeURIComponent(shopSlug)}/manifest.webmanifest`,
     appleWebApp: { capable: true, title: shortShopName(data.shop.name), statusBarStyle: "default" },
-    openGraph: { title, description, images: ["/site/hero.jpg"] },
+    openGraph: { title, description, images: ["/site/story/hero.jpg"] },
   };
 }
 

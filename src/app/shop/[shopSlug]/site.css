@@ -69,31 +69,32 @@ html.ws-cursor-on .ws :is(input, textarea, select) { cursor: auto; }
 .ws-nav nav a { padding: 10px 14px; border-radius: 99px; font-weight: 600; }
 .ws-nav nav a:hover { background: rgb(255 255 255 / 0.6); }
 
-/* ---------- hero + shirt journey ---------- */
-.ws-journey { height: 860vh; position: relative; }
-.ws-j-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--marigold); }
-.ws-j-video { --r: 150vmax; position: absolute; inset: 0; clip-path: circle(var(--r) at 50% 50%); z-index: 2; background: #4f8ac4; }
-.ws-j-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ws-hero-copy { position: absolute; left: var(--edge); top: clamp(100px, 14.5vh, 170px); width: min(620px, 100% - var(--edge) * 2); color: #fff; }
-.ws-hero-copy h1 { font-size: clamp(2.9rem, 5.7vw, 5.8rem); font-stretch: 112%; line-height: 0.94; text-shadow: 0 2px 30px rgb(10 50 110 / 0.35); }
-.ws-hero-copy p { margin: 22px 0 28px; max-width: 30ch; font-size: clamp(1.1rem, 1.5vw, 1.35rem); text-shadow: 0 1px 12px rgb(10 50 110 / 0.5); }
-.ws-porthole { position: absolute; z-index: 3; left: 50%; top: 50%; width: 76vmin; height: 76vmin; margin: -38vmin 0 0 -38vmin; visibility: hidden; pointer-events: none; filter: drop-shadow(0 18px 30px rgb(60 25 0 / 0.35)); }
-.ws-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
-.ws-words { position: absolute; inset: 0; z-index: 1; }
-.ws-word {
-  --wd: 100; position: absolute; left: 0; right: 0; top: 50%; translate: 0 -54%; text-align: center; white-space: nowrap; visibility: hidden;
-  font: 900 clamp(4.4rem, 19.5vw, 25rem) / 1 var(--font-ws-display), sans-serif; font-stretch: calc(var(--wd) * 1%); letter-spacing: -0.045em; color: #fff;
-}
-.ws-word-2 { color: var(--ink); }
-.ws-word-4 { color: var(--gold); }
-.ws-caps { position: absolute; z-index: 5; left: var(--edge); bottom: clamp(28px, 7vh, 72px); width: min(400px, 100% - var(--edge) * 2); height: 0; }
-.ws-cap { position: absolute; left: 0; bottom: 0; visibility: hidden; color: #fff; }
-.ws-cap h2 { font-size: clamp(1.7rem, 2.5vw, 2.5rem); margin-bottom: 10px; }
-.ws-cap-0, .ws-cap-2 { color: var(--ink); }
-.ws-steps { position: absolute; z-index: 5; right: var(--edge); bottom: clamp(28px, 7vh, 72px); display: grid; justify-items: end; visibility: hidden; color: var(--ink); }
-.ws-steps button { --on: 0; display: flex; align-items: center; gap: 12px; padding: 7px 0; color: inherit; font-weight: 700; cursor: pointer; }
-.ws-steps button span { opacity: calc(0.75 + var(--on) * 0.25); }
-.ws-steps button::after { content: ""; height: 5px; border-radius: 9px; background: currentcolor; width: calc(14px + var(--on) * 44px); opacity: calc(0.6 + var(--on) * 0.4); }
+/* ---------- hero + the story of one wash ---------- */
+.ws-journey { height: 1000vh; position: relative; }
+.ws-j-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #28303a; color: #fff; }
+.ws-j-stage > :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ws-canvas { opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.ws-canvas[data-on] { opacity: 1; }
+.ws-hero-copy { position: absolute; z-index: 2; left: var(--edge); bottom: clamp(40px, 9vh, 96px); width: min(760px, 100% - var(--edge) * 2); }
+.ws-hero-copy::before { content: ""; position: absolute; z-index: -1; inset: -140px -300px -140px calc(var(--edge) * -1); background: radial-gradient(ellipse at 18% 72%, rgb(6 14 34 / 0.78), rgb(6 14 34 / 0.4) 48%, transparent 72%); }
+.ws-hero-copy h1 { font-size: clamp(2.9rem, 6.2vw, 6.4rem); font-stretch: 112%; line-height: 0.94; }
+.ws-hero-copy p { margin: 20px 0 26px; max-width: 34ch; font-size: clamp(1.1rem, 1.5vw, 1.35rem); }
+.ws-caps { position: absolute; z-index: 3; left: var(--edge); bottom: clamp(40px, 9vh, 96px); width: min(900px, 100% - var(--edge) * 2); height: 0; }
+.ws-cap { position: absolute; left: 0; bottom: 0; visibility: hidden; text-shadow: 0 1px 22px rgb(6 14 34 / 0.45); }
+.ws-cap h2 { --wd: 100; font-weight: 900; font-size: clamp(3.8rem, 8.8vw, 10rem); font-stretch: calc(var(--wd) * 1%); line-height: 0.86; letter-spacing: -0.04em; white-space: nowrap; transform-origin: 0 100%; }
+.ws-cap p { margin-top: 20px; max-width: 42ch; font-size: clamp(1.08rem, 1.35vw, 1.25rem); }
+.ws-steps { position: absolute; z-index: 3; right: var(--edge); bottom: clamp(40px, 9vh, 96px); display: grid; justify-items: end; visibility: hidden; text-shadow: 0 1px 10px rgb(6 14 34 / 0.6); }
+.ws-steps button { --on: 0; display: flex; align-items: center; gap: 12px; min-height: 38px; color: inherit; font-weight: 700; cursor: pointer; }
+.ws-steps button span { opacity: calc(0.8 + var(--on) * 0.2); }
+.ws-steps button::after { content: ""; height: 5px; border-radius: 9px; background: currentcolor; width: calc(14px + var(--on) * 44px); opacity: calc(0.65 + var(--on) * 0.35); }
+.ws-dye { position: absolute; z-index: 4; right: var(--edge); top: 104px; visibility: hidden; }
+.ws-dye fieldset { display: flex; align-items: center; gap: 2px; padding: 6px 10px 6px 22px; }
+.ws-dye legend { float: left; margin-right: 10px; font-weight: 700; }
+.ws-dye .ws-glass { color: var(--ink); background: linear-gradient(150deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.5)); }
+.ws-dye label { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.ws-dye input { appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px rgb(11 34 80 / 0.35); cursor: pointer; transition: box-shadow 0.2s, transform 0.3s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.ws-dye input:checked { transform: scale(1.12); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7), 0 0 0 3px #fff, 0 0 0 5.5px var(--ink); }
+.ws-dye input:focus-visible { border-radius: 50%; }
 
 /* ---------- services rail ---------- */
 .ws-rail { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; background: linear-gradient(#bcdefa, #e6f3fe 75%); }
@@ -192,15 +193,15 @@ html.ws-cursor-on .ws :is(input, textarea, select) { cursor: auto; }
   .ws-nav-glass > .ws-btn { min-height: 44px; padding: 0 18px; margin-left: auto; }
   .ws-nav[data-past] nav { display: flex; }
   .ws-nav[data-past] :is(.ws-nav-glass > .ws-btn, .ws-brand span) { display: none; }
-  .ws-journey { height: 700vh; }
-  .ws-j-video video { object-position: 62% 50%; }
-  .ws-hero-copy { top: 96px; }
-  .ws-word { top: 18%; font-size: 19vw; }
+  .ws-journey { height: 820vh; }
+  .ws-hero-copy { bottom: 40px; }
+  .ws-cap h2 { font-size: 19vw; }
   .ws-caps { bottom: 104px; }
-  .ws-steps { top: 40%; bottom: auto; right: 10px; }
-  .ws-steps button { min-height: 32px; padding: 0; }
-  .ws-steps button span { position: absolute; opacity: 0; }
-  .ws-steps button::after { width: calc(8px + var(--on) * 14px); }
+  .ws-steps { display: none; }
+  .ws-dye { top: 84px; right: auto; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); }
+  .ws-dye fieldset { padding: 4px 8px 4px 16px; gap: 0; }
+  .ws-dye legend { margin-right: 4px; font-size: 1rem; }
+  .ws-dye label { width: 40px; }
   .ws-rail { min-height: 0; padding-bottom: 60px; }
   .ws-rail-intro { width: 76vw; }
   .ws-rail-track { width: 100%; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
