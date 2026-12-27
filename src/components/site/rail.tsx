@@ -6,15 +6,16 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SERVICE_TYPES, type ServiceType } from "@/lib/types/database";
 import { formatCurrency } from "@/lib/utils";
+import { Clip } from "./clip";
 import type { SiteService } from "./site";
 
-const INFO: Record<ServiceType, { img: string; text: string }> = {
+const INFO: Record<ServiceType, { img: string; text: string; moving?: boolean }> = {
   "Dry Clean": { img: "dry-clean", text: "Sarees, suits, silk. The things you never risk at home." },
-  "Steam Press": { img: "steam-press", text: "Flat collars and sharp creases, ready to wear." },
+  "Steam Press": { img: "steam-press", moving: true, text: "Flat collars and sharp creases, ready to wear." },
   "Wash & Fold": { img: "wash-fold", text: "The weekly pile, back as one neat stack." },
   "Wash & Iron": { img: "wash-iron", text: "Washed, ironed, on a hanger. Office shirts, sorted." },
   "Stain Removal": { img: "stain", text: "Chai, haldi, ink. Tell us what it was." },
-  "Express Wash": { img: "express", text: "For the shirt you need sooner than usual." },
+  "Express Wash": { img: "express", moving: true, text: "For the shirt you need sooner than usual." },
 };
 
 /** Services as clothes on a rail: the rail slides sideways as you scroll and the cards swing with your speed. */
@@ -84,7 +85,9 @@ export function Rail({ services, onPick }: { services: SiteService[]; onPick: (t
               <path d="M30 84V58C30 46 50 44 50 25A20 20 0 1 0 10 25" fill="none" stroke="#d49a3f" strokeWidth="5" strokeLinecap="round" />
             </svg>
             <button type="button" className="ws-card" onClick={() => onPick(c.type)}>
-              <Image src={`/site/${INFO[c.type].img}.webp`} alt="" width={900} height={1200} loading="lazy" />
+              {INFO[c.type].moving
+                ? <Clip name={INFO[c.type].img} />
+                : <Image src={`/site/${INFO[c.type].img}.webp`} alt="" width={900} height={1200} loading="lazy" />}
               <span className="ws-card-text">
                 <strong>{c.type}</strong>
                 <span>{INFO[c.type].text}</span>

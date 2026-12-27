@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { mapsLink } from "@/lib/delivery";
 import { getWhatsAppUrl } from "@/lib/utils";
+import { Clip } from "./clip";
 import { Glass } from "./glass";
 import type { SiteShop } from "./site";
 
@@ -36,7 +37,7 @@ export function Finale({ shop, orderHref }: { shop: SiteShop; orderHref: string 
 
   return (
     <section ref={rootRef} className="ws-final">
-      <div className="ws-final-bg" aria-hidden="true" />
+      <Clip name="finale" className="ws-final-bg" />
       <h2>
         <span className="ws-final-line">Your clothes.</span>
         <span className="ws-final-line">Our problem.</span>

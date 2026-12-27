@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { quoteDelivery, type DeliverySettings } from "@/lib/delivery";
 import { formatCurrency } from "@/lib/utils";
 
-/** Pickup charge by distance, on a tilted map of rings. Uses the same rule as the order page and the bill. */
+/** Pickup charge by distance, as rings over a neighbourhood seen from above. Uses the same rule as the order page and the bill. */
 export function Distance({ rules, orderHref }: { rules: DeliverySettings; orderHref: string }) {
   const rootRef = useRef<HTMLElement>(null);
   const [km, setKm] = useState(Math.min(3, rules.max_km));
@@ -27,9 +28,9 @@ export function Distance({ rules, orderHref }: { rules: DeliverySettings; orderH
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia(root);
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.fromTo(".ws-map", { rotateX: 12, rotateZ: -50, scale: 0.7 }, {
-        rotateX: 56, rotateZ: -18, scale: 1, ease: "none",
-        scrollTrigger: { trigger: root, start: "top 90%", end: "center center", scrub: 0.8 },
+      gsap.fromTo(".ws-map-photo", { scale: 1.5, rotation: -14 }, {
+        scale: 1.08, rotation: 0, ease: "none",
+        scrollTrigger: { trigger: root, start: "top 90%", end: "top top", scrub: 0.8 },
       });
     });
     return () => mm.revert();
@@ -38,18 +39,10 @@ export function Distance({ rules, orderHref }: { rules: DeliverySettings; orderH
   return (
     <section ref={rootRef} id="pickup" className="ws-dist">
       <div className="ws-map-wrap" aria-hidden="true">
+        <Image className="ws-map-photo" src="/site/map.webp" alt="" width={1800} height={1500} loading="lazy" />
         <svg className="ws-map" viewBox="-200 -200 400 400">
-          <defs>
-            {/* streets */}
-            <pattern id="ws-streets" width="62" height="54" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
-              <rect width="62" height="54" fill="#2c62b8" />
-              <g fill="#174287"><rect x="3" y="3" width="26" height="20" rx="2" /><rect x="33" y="3" width="26" height="20" rx="2" /><rect x="3" y="27" width="15" height="24" rx="2" /><rect x="22" y="27" width="37" height="24" rx="2" /></g>
-              <rect x="36" y="31" width="12" height="16" rx="3" fill="#2f8f86" />
-            </pattern>
-          </defs>
-          <circle r={R(rules.max_km)} fill="url(#ws-streets)" />
-          <circle r={R(rules.max_km)} fill="none" stroke="#e3b565" strokeWidth="3" />
-          {Array.from({ length: Math.floor(rules.max_km) - 1 }, (_, i) => <circle key={i} r={R(i + 1)} fill="none" stroke="#fff" strokeOpacity=".22" />)}
+          <circle r={R(rules.max_km)} fill="rgb(11 34 80 / .12)" stroke="#e3b565" strokeWidth="2.5" />
+          {Array.from({ length: Math.floor(rules.max_km) - 1 }, (_, i) => <circle key={i} r={R(i + 1)} fill="none" stroke="#fff" strokeOpacity=".5" />)}
           <circle className="ws-free" r={R(q.free_km)} />
           <line x1="0" y1="0" x2={Math.cos(a) * R(km)} y2={Math.sin(a) * R(km)} stroke="#fff" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" />
           <circle r="7" fill="#e3b565" stroke="#fff" strokeWidth="2.5" />

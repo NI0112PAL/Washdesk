@@ -64,6 +64,7 @@ void main(){
     c=mix(vec3(dot(g,vec3(.3,.59,.11))),g,.55)*(.72+.34*smoothstep(0.,.35,k)-.12*smoothstep(.75,1.,k))+.06;}
    else c*=1.-.45*smoothstep(.1,0.,t-y);}}
  float shade=max(smoothstep(.75,0.,s.x)*smoothstep(-.1,.75,s.y)*.72,smoothstep(.62,1.,s.y)*.42);
+ shade=max(shade,smoothstep(.68,1.,s.x)*smoothstep(.3,.75,s.y)*.55);
  c*=1.-dim*shade;c*=1.-.22*smoothstep(.55,1.05,length((s-.5)*vec2(1.,.9)));
  gl_FragColor=vec4(c,1.);}`;
 

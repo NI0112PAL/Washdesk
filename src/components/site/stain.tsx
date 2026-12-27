@@ -4,6 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 
+/** Points over the big stain, as fractions of the photo: once most are rubbed, the rest fades out. */
+const SPOTS = [
+  [0.887, 0.473], [0.782, 0.551], [0.835, 0.551], [0.887, 0.551], [0.52, 0.63], [0.573, 0.63],
+  [0.625, 0.63], [0.677, 0.63], [0.782, 0.63], [0.835, 0.63], [0.887, 0.63], [0.625, 0.709],
+  [0.677, 0.709], [0.782, 0.709], [0.835, 0.709], [0.887, 0.709], [0.625, 0.788], [0.677, 0.788],
+  [0.73, 0.788], [0.782, 0.788], [0.835, 0.788], [0.887, 0.788], [0.625, 0.866], [0.677, 0.866],
+  [0.887, 0.866],
+];
+
 /** Rub the stain out: the stained photo sits on a canvas over the clean one, and the pointer erases it. */
 export function Stain({ orderHref }: { orderHref: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -18,14 +27,13 @@ export function Stain({ orderHref }: { orderHref: string }) {
     const img = new Image();
     let last: { x: number; y: number } | null = null;
     let done = false;
-    // points over the big stain, as fractions of the photo: once most are rubbed, the rest fades out
-    const spots = Array.from({ length: 35 }, (_, i) => ({ x: 0.46 + ((i % 7) / 6) * 0.19, y: 0.37 + (Math.floor(i / 7) / 4) * 0.24, hit: false }));
-    // where the photo sits in the box, cropped like object-fit: cover
+    const spots = SPOTS.map(([x, y]) => ({ x, y, hit: false }));
+    // where the photo sits in the box, cropped like the image's object-fit and object-position
     const place = () => {
       const w = box.clientWidth, h = box.clientHeight;
       const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
       const iw = img.naturalWidth * k, ih = img.naturalHeight * k;
-      return { x: (w - iw) / 2, y: (h - ih) / 2, w: iw, h: ih };
+      return { x: (w - iw) * 0.72, y: (h - ih) * 0.6, w: iw, h: ih };
     };
 
     const paint = () => {
