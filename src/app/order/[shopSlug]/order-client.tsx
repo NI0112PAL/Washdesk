@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, CalendarCheck, Check, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, CalendarCheck, Check, History, Home, LoaderCircle, LocateFixed, MapPin, MessageCircle, Minus, Phone, Plus, Store as StoreIcon, Zap } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { InstallAppButton } from "@/components/pwa/install-button";
@@ -366,6 +367,11 @@ export function OrderClient({ data }: { data: PublicStorePayload }) {
         ) : (
           <>
             <div className="wo-flow">
+              {step === 1 && (
+                <Link className="wo-btn wo-line wo-past-link" href={`/order/${encodeURIComponent(shop.slug)}/my`}>
+                  <History size={22} /> <span>{t("po.link")}</span> <ArrowRight size={22} />
+                </Link>
+              )}
               {step === 1 && <MyOrders slug={shop.slug} onReorder={reorder} />}
               <section className="wo-card">
                 <div className="wo-progress">

@@ -15,10 +15,11 @@ import type {
   Store,
   User,
   OrderRequest,
+  PastOrders,
   PublicStorePayload,
 } from "@/lib/types/database";
 import { roleHas, highestRole, type Permission } from "@/lib/permissions";
-import { buildOrderMessage } from "@/lib/messages";
+import { buildOrderMessage, buildPastOrdersMessage } from "@/lib/messages";
 import { getWhatsAppUrl } from "@/lib/utils";
 import { DEMO_CATALOG, DEMO_TRACKING_STORE } from "@/lib/demo-data";
 import { deliverySettings, quoteDelivery, storeLocation } from "@/lib/delivery";
@@ -315,6 +316,31 @@ export function findDemoTracking(token: string): { store: Store; order: Order; p
   const store = db.stores.find((s) => s.id === order?.shop_id);
   if (!order || !store) return null;
   return { store, order: withCustomer(db, order), photos: loadPhotos().filter((p) => p.ref_id === order.id) };
+}
+
+const demoOrdersKey = (customerId: string) => `demo-${customerId}`;
+/** A seeded customer with several orders, to show the page without going through the demo Store Admin first. */
+export const DEMO_SAMPLE_ORDERS_KEY = demoOrdersKey("cust-0");
+
+/** The demo's version of /api/my-orders, from the demo database in this browser. */
+export function findDemoPastOrders(key: string): PastOrders | null {
+  const db = load();
+  const customer = db.customers.find((c) => demoOrdersKey(c.id) === key);
+  if (!customer) return null;
+  return {
+    name: customer.name,
+    orders: db.orders
+      .filter((o) => o.customer_id === customer.id)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((o) => {
+        const branch = db.stores.find((s) => s.id === o.shop_id)!;
+        // Demo tracking pages exist only under the "demo" slug.
+        return { ...o, token: o.public_token ?? String(o.order_number), slug: "demo", shop: branch.name };
+      }),
+    requests: loadLocalRequests()
+      .filter((r) => r.phone === customer.phone && r.status === "new")
+      .map((r) => ({ id: r.id, items: r.items, total: r.est_total + (r.delivery_fee ?? 0) + (r.express_fee ?? 0), created_at: r.created_at })),
+  };
 }
 
 /** The sample shop as the demo Store Admin in this browser last saved it, or null when that demo was never opened. */
@@ -672,13 +698,20 @@ export const demoRepo: Repo = {
     save(db);
   },
 
+  async pastOrdersWaUrl(customerId) {
+    const db = load();
+    const c = db.customers.find((x) => x.id === customerId);
+    if (!c) throw new Error("Customer not found");
+    return getWhatsAppUrl(c.phone, buildPastOrdersMessage(c.name, db.stores.find((s) => s.id === DEMO_STORE_1)!, demoOrdersKey(c.id)));
+  },
+
   async notifyCustomer(orderId, type) {
     const db = load();
     const o = db.orders.find((x) => x.id === orderId);
     if (!o) throw new Error("Order not found.");
     const c = db.customers.find((x) => x.id === o.customer_id)!;
     const s = db.stores.find((x) => x.id === o.shop_id)!;
-    return { method: "link", waUrl: getWhatsAppUrl(c.phone, buildOrderMessage(type, o, c, s)) };
+    return { method: "link", waUrl: getWhatsAppUrl(c.phone, buildOrderMessage(type, o, c, s, demoOrdersKey(c.id))) };
   },
 
   async getDashboard(storeIds): Promise<DashboardStats> {

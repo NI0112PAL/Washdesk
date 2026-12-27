@@ -1,4 +1,6 @@
 import type { Membership, Organization, Role, Store, User } from "@/lib/types/database";
+import { buildPastOrdersMessage } from "@/lib/messages";
+import { getWhatsAppUrl } from "@/lib/utils";
 import { deliverySettings } from "@/lib/delivery";
 import type { DashboardStats, OrderDetail, OrderPage, OrderQuery, OrgSummary, ReportData, Repo, SessionData } from "./types";
 
@@ -273,6 +275,17 @@ export const mongoRepo: Repo = {
       const j = await res.json().catch(() => ({}));
       throw new Error(j.error || "Failed to record payment");
     }
+  },
+
+  async pastOrdersWaUrl(customerId) {
+    const res = await fetch("/api/data/customers/orders-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customerId }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Could not prepare the WhatsApp message.");
+    return getWhatsAppUrl(j.phone, buildPastOrdersMessage(j.name, j.store, j.key));
   },
 
   async notifyCustomer(orderId, type) {

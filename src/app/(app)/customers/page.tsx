@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Cake, ChevronLeft, ChevronRight, MessageCircle, Phone, Search, Users } from "lucide-react";
+import { Cake, ChevronLeft, ChevronRight, History, MessageCircle, Phone, Search, Users } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Avatar, Button, Card, EmptyState, PageHeader, Select, Skeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { NoAccess } from "@/components/ui/no-access";
 import { formatCurrency, formatDate, getWhatsAppUrl } from "@/lib/utils";
 import { formatBirthday, todayInIndia } from "@/lib/dates";
@@ -17,6 +18,7 @@ const PAGE = 20;
 export default function CustomersPage() {
   const { repo, org, can } = useApp();
   const { t, locale } = useLanguage();
+  const toast = useToast();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [page, setPage] = useState(1);
@@ -41,6 +43,18 @@ export default function CustomersPage() {
   function showMonth(m: number) {
     setBirthMonth(m);
     setPage(1);
+  }
+
+  /** Opens WhatsApp to the customer's own number with their private "all my orders" link. */
+  async function sendOrdersLink(customerId: string) {
+    const win = window.open("", "_blank"); // open synchronously so popup blockers allow it
+    try {
+      const url = await repo.pastOrdersWaUrl(customerId);
+      if (win) win.location.href = url;
+    } catch (e) {
+      win?.close();
+      toast.error(e instanceof Error ? e.message : t("common.error"));
+    }
   }
 
   if (!can("customers.view")) return <NoAccess />;
@@ -78,6 +92,7 @@ export default function CustomersPage() {
               <>
                 <a href={`tel:${r.customer.phone}`} aria-label="Call"><Button variant="ghost" size="sm" className="px-2.5"><Phone className="w-4 h-4" /></Button></a>
                 <a href={getWhatsAppUrl(r.customer.phone, "")} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Button variant="ghost" size="sm" className="px-2.5 text-emerald-700"><MessageCircle className="w-4 h-4" /></Button></a>
+                <Button variant="ghost" size="sm" className="px-2.5" onClick={() => void sendOrdersLink(r.customer.id)} aria-label={t("cust.ordersLink")} title={t("cust.ordersLink")}><History className="w-4 h-4" /></Button>
                 {can("orders.view") && <Link href={`/orders?q=${r.customer.phone}`}><Button variant="outline" size="sm">{t("nav.orders")}</Button></Link>}
               </>
             );

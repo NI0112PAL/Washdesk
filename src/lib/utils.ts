@@ -124,3 +124,11 @@ export function getShopSiteUrl(shopSlug: string, base?: string): string {
 export function getOrderPageUrl(shopSlug: string, base?: string): string {
   return `${(base || getBaseUrl()).replace(/\/$/, "")}/order/${shopSlug}`;
 }
+
+/**
+ * A customer's private link to all their orders. The secret is after the "#", which browsers never send to a server,
+ * so it stays out of access logs.
+ */
+export function getPastOrdersUrl(shopSlug: string, key: string): string {
+  return `${getBaseUrl()}/order/${encodeURIComponent(shopSlug)}/my#${key}`;
+}

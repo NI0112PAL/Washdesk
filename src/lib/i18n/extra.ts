@@ -425,6 +425,32 @@ export const EXTRA = {
   "co.orderMore": ["Order more clothes", "और कपड़े धुलवाएँ", "વધુ કપડાં ધોવડાવો"],
   "co.errReorder": ["These clothes are not on the shop's list any more. Please pick again.", "ये कपड़े अब दुकान की सूची में नहीं हैं। कृपया फिर से चुनें।", "આ કપડાં હવે દુકાનની યાદીમાં નથી. કૃપા કરીને ફરી પસંદ કરો."],
 
+  // customer app: all past orders (/order/<slug>/my)
+  "co.newOrderShort": ["New order", "नया ऑर्डर", "નવો ઓર્ડર"],
+  "po.link": ["See all your past orders", "अपने सभी पुराने ऑर्डर देखें", "તમારા બધા જૂના ઓર્ડર જુઓ"],
+  "po.loading": ["Opening your orders…", "आपके ऑर्डर खुल रहे हैं…", "તમારા ઓર્ડર ખૂલી રહ્યા છે…"],
+  "po.failed": ["Could not open your orders. Check your internet.", "आपके ऑर्डर नहीं खुल पाए। इंटरनेट देखें।", "તમારા ઓર્ડર ખૂલ્યા નહીં. ઇન્ટરનેટ તપાસો."],
+  "po.retry": ["Try again", "फिर से कोशिश करें", "ફરી પ્રયત્ન કરો"],
+  "po.badLink": ["This link does not work. Ask the shop for a new one.", "यह लिंक काम नहीं कर रहा। दुकान से नया लिंक माँगें।", "આ લિંક કામ કરતી નથી. દુકાન પાસે નવી લિંક માગો."],
+  "po.askTitle": ["Get all your orders on WhatsApp", "अपने सभी ऑर्डर WhatsApp पर पाएँ", "તમારા બધા ઓર્ડર WhatsApp પર મેળવો"],
+  "po.askDesc": [
+    "The shop sends your private link to your WhatsApp. Open it once and this phone will always show all your orders, also those made at the shop.",
+    "दुकान आपका निजी लिंक आपके WhatsApp पर भेजेगी। उसे एक बार खोलें, फिर इस फ़ोन पर आपके सभी ऑर्डर हमेशा दिखेंगे, दुकान पर दिए हुए भी।",
+    "દુકાન તમારી ખાનગી લિંક તમારા WhatsApp પર મોકલશે. તેને એક વાર ખોલો, પછી આ ફોનમાં તમારા બધા ઓર્ડર હંમેશા દેખાશે, દુકાને આપેલા પણ.",
+  ],
+  "po.askBtn": ["Ask for my link", "मेरा लिंक माँगें", "મારી લિંક માગો"],
+  "po.safe": ["This keeps your orders private: nobody can see them just by typing your number.", "इससे आपके ऑर्डर निजी रहते हैं: सिर्फ़ आपका नंबर डालकर कोई इन्हें नहीं देख सकता।", "આનાથી તમારા ઓર્ડર ખાનગી રહે છે: ફક્ત તમારો નંબર નાખીને કોઈ જોઈ શકતું નથી."],
+  "po.sample": ["Demo: see a sample customer's orders", "डेमो: एक सैंपल ग्राहक के ऑर्डर देखें", "ડેમો: એક નમૂના ગ્રાહકના ઓર્ડર જુઓ"],
+  "po.forget": ["Not you? Remove from this phone", "आप नहीं हैं? इस फ़ोन से हटाएँ", "તમે નથી? આ ફોનમાંથી કાઢો"],
+  "po.empty": ["No orders yet.", "अभी कोई ऑर्डर नहीं है।", "હજી કોઈ ઓર્ડર નથી."],
+  "po.waiting": ["Waiting for the shop", "दुकान की पुष्टि बाकी", "દુકાનની પુષ્ટિ બાકી"],
+  "po.due": ["{amt} to pay", "{amt} बाकी", "{amt} બાકી"],
+  "po.paid": ["Paid", "भुगतान हो गया", "ચુકવણી થઈ ગઈ"],
+  "po.bill": ["Bill and status", "बिल और स्टेटस", "બિલ અને સ્ટેટસ"],
+  "po.more": ["Show older orders", "और पुराने ऑर्डर दिखाएँ", "વધુ જૂના ઓર્ડર બતાવો"],
+  "po.back": ["Go to the order page", "ऑर्डर पेज पर जाएँ", "ઓર્ડર પેજ પર જાઓ"],
+  "cust.ordersLink": ["Send orders link", "ऑर्डर लिंक भेजें", "ઓર્ડર લિંક મોકલો"],
+
   // backup
   "backup.title": ["Data Backup", "डेटा बैकअप", "ડેટા બેકઅપ"],
   "backup.desc": ["Download all your data as an Excel file with multiple sheets — orders, customers, payments, services and stores.", "अपना सारा डेटा एक Excel फ़ाइल में डाउनलोड करें — ऑर्डर, ग्राहक, भुगतान, सेवाएं और स्टोर अलग-अलग शीट में।", "તમારો બધો ડેટા એક Excel ફાઇલમાં ડાઉનલોડ કરો — ઓર્ડર, ગ્રાહકો, ચુકવણી, સેવાઓ અને સ્ટોર અલગ-અલગ શીટમાં."],

@@ -3,6 +3,7 @@ import { AccessError, assertStore, errorResponse, isId, requireUser } from "@/li
 import { Order, Store, Customer } from "@/lib/mongodb/models";
 import { formatCurrency, getTrackingUrl, getWhatsAppUrl } from "@/lib/utils";
 import { buildOrderMessage } from "@/lib/messages";
+import { ensureOrdersKey } from "@/lib/customer-key";
 import type { Order as OrderType, Store as StoreType, Customer as CustomerType } from "@/lib/types/database";
 
 const TYPES = ["created", "ready", "update"] as const;
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     };
 
     const trackingUrl = getTrackingUrl(typedStore.slug, typedOrder);
-    const message = buildOrderMessage(type, typedOrder, typedCustomer, typedStore);
+    const message = buildOrderMessage(type, typedOrder, typedCustomer, typedStore, type === "created" ? await ensureOrdersKey(typedCustomer.id) : undefined);
 
     if (store.whatsapp_enabled && store.whatsapp_api_key) {
       try {

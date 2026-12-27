@@ -173,6 +173,7 @@ export interface ICustomer extends Document {
   name: string;
   address: string;
   dob: string | null;
+  orders_key?: string;
 }
 
 const CustomerSchema = new Schema<ICustomer>({
@@ -182,6 +183,8 @@ const CustomerSchema = new Schema<ICustomer>({
   name: { type: String, required: true },
   address: { type: String, default: "" },
   dob: { type: String, default: null }, // YYYY-MM-DD
+  // Secret of the customer's "all my orders" link (see customer-key.ts). Absent, not null, until first needed: the index is sparse.
+  orders_key: { type: String, unique: true, sparse: true },
 });
 
 // ---------- Order ----------
@@ -234,6 +237,7 @@ const OrderSchema = new Schema<IOrder>({
   express_fee: { type: Number, default: 0 },
   created_at: { type: Date, default: Date.now },
 });
+OrderSchema.index({ customer_id: 1, created_at: -1 }); // a customer's past orders
 
 // ---------- Payment ----------
 export interface IPayment extends Document {

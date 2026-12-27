@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate, generateOrderDisplay, getTrackingUrl } from "@/lib/utils";
+import { formatCurrency, formatDate, generateOrderDisplay, getPastOrdersUrl, getTrackingUrl } from "@/lib/utils";
 import { mapsLink, type LatLng } from "@/lib/delivery";
 import { formatDay } from "@/lib/order-dates";
 import type { Customer, Order, Store } from "@/lib/types/database";
@@ -10,7 +10,9 @@ export function buildOrderMessage(
   type: NotifyType,
   order: Order,
   customer: Pick<Customer, "name">,
-  store: Pick<Store, "name" | "slug">
+  store: Pick<Store, "name" | "slug">,
+  /** Secret of the customer's "all my orders" link, added to the message of a new order. */
+  ordersKey?: string
 ): string {
   const url = getTrackingUrl(store.slug, order);
   const name = customer.name || "Customer";
@@ -26,6 +28,7 @@ export function buildOrderMessage(
       "",
       "Bill (PDF / photo) aur order ka status yahan dekhein:",
       url,
+      ...(ordersKey ? ["", "Aapke sabhi purane orders:", getPastOrdersUrl(store.slug, ordersKey)] : []),
       "",
       "Dhanyawad!",
     ].join("\n");
@@ -34,6 +37,16 @@ export function buildOrderMessage(
     return `Hi ${name}, aapka Order #${order.order_number} READY hai pickup ke liye! Balance: ${formatCurrency(order.balance_amount)}. Track: ${url} . ${store.name}`;
   }
   return `Hi ${name}, Order #${order.order_number} update: Status is now ${order.order_status}. Track: ${url} . ${store.name}`;
+}
+
+/** The shop sends a customer their private link, for example when they changed their phone. */
+export function buildPastOrdersMessage(customerName: string, store: Pick<Store, "name" | "slug">, ordersKey: string): string {
+  return [
+    `Hi ${customerName || "Customer"}, ${store.name} par aapke sabhi orders, bill aur status yahan dekhein:`,
+    getPastOrdersUrl(store.slug, ordersKey),
+    "",
+    "Yeh link sirf aapke liye hai, kisi aur ko na bhejein.",
+  ].join("\n");
 }
 
 export interface CustomerRequest {

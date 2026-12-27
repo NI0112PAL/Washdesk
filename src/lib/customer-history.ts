@@ -89,3 +89,33 @@ function subscribe(cb: () => void) {
 export function useSavedOrders(): SavedOrder[] {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
 }
+
+/** Secret of the customer's "all my orders" link, one per shop, so they open the link only once on a phone. */
+const LINK_KEY = "washdesk_orders_link";
+
+function readLinks(): Record<string, string> {
+  try {
+    const x: unknown = JSON.parse(localStorage.getItem(LINK_KEY) || "{}");
+    return x && typeof x === "object" ? (x as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getOrdersKey(slug: string): string | null {
+  const key = readLinks()[slug];
+  return typeof key === "string" ? key : null;
+}
+
+/** null forgets it. Returns false when this browser cannot keep it (private mode). */
+export function setOrdersKey(slug: string, key: string | null): boolean {
+  try {
+    const links = readLinks();
+    if (key) links[slug] = key;
+    else delete links[slug];
+    localStorage.setItem(LINK_KEY, JSON.stringify(links));
+    return true;
+  } catch {
+    return false;
+  }
+}

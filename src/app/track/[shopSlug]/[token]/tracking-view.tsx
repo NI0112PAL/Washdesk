@@ -223,6 +223,12 @@ export function TrackingView({ shopSlug, token, shop, order, photos, locale }: {
         >
           {t("co.orderMore")}
         </Link>
+        <Link
+          href={`/order/${encodeURIComponent(shopSlug)}/my`}
+          className="block text-center rounded-2xl glass border text-navy text-lg font-bold py-4 active:scale-[0.99]"
+        >
+          {t("po.link")}
+        </Link>
         <RememberOrder slug={shopSlug} token={token} shopName={shop.name} orderNumber={order.order_number} status={order.order_status} />
 
         <div className="text-center pt-4">

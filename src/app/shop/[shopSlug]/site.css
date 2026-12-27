@@ -180,9 +180,10 @@
 @media (max-width: 899px) {
   /* before the hero ends: logo + order button; after it the order button moves to the bottom bar and links take its place */
   .ws-nav nav { display: none; margin-inline: auto 0; gap: 0; }
-  .ws-nav nav a { padding: 10px 11px; font-size: 1rem; }
+  .ws-nav nav a { padding: 10px clamp(6px, 2.4vw, 11px); font-size: clamp(0.95rem, 4vw, 1rem); white-space: nowrap; }
   .ws-nav-glass > .ws-btn { min-height: 44px; padding: 0 18px; margin-left: auto; }
   .ws-nav[data-past] nav { display: flex; }
+  .ws-nav nav a[href="#app"] { display: none; } /* room for My orders */
   .ws-nav[data-past] :is(.ws-nav-glass > .ws-btn, .ws-brand span) { display: none; }
   .ws-journey { height: 640vh; }
   .ws-hero-copy { bottom: 84px; }

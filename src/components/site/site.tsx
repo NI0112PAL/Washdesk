@@ -66,6 +66,7 @@ export function CustomerSite({ data }: { data: PublicStorePayload }) {
             <a href="#rates">Prices</a>
             <a href="#pickup">Pickup</a>
             <a href="#app">App</a>
+            <Link href={`${orderHref}/my`}>My orders</Link>
           </nav>
           <Link className="ws-btn ws-btn-gold" href={orderHref}>Order a pickup</Link>
         </Glass>

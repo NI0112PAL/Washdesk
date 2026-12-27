@@ -142,6 +142,35 @@
 .wo-foot { display: grid; justify-items: center; gap: 6px; padding: 26px 16px 0; font-size: 1rem; color: var(--soft); }
 .wo .wo-install { min-height: 48px; height: auto; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
 
+/* ---------- all past orders (/order/<slug>/my) ---------- */
+.wo-past-link { margin-bottom: 14px; justify-content: flex-start; text-align: left; }
+.wo-past-link span { flex: 1; min-width: 0; }
+.wo-my { padding-bottom: 40px; }
+.wo-my .wo-langs button { min-width: max-content; }
+.wo.wo-my .wo-main { display: block; max-width: 860px; }
+.wo-my-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin: 4px 6px 10px; font-size: 1.25rem; }
+.wo-my-who .wo-link { font-size: 1.05rem; }
+.wo-past { display: grid; gap: 14px; }
+.wo-past .wo-card { display: grid; gap: 8px; }
+.wo-past-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.wo-past-top h2 { font-size: 1.5rem; }
+.wo-past-top > span { padding: 5px 14px; font-size: 1rem; }
+.wo-past-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.wo-past-sum b { font-size: 1.35rem; }
+.wo-due, .wo-paid, .wo-pending { padding: 3px 12px; border-radius: 99px; font-weight: 700; }
+.wo-due { background: #fde4e4; color: #8f1414; }
+.wo-paid { background: #d9f3e4; color: #07502b; }
+.wo-pending { background: #fff0cf; color: #5e3c00; }
+.wo-past .wo-pair { margin-top: 6px; }
+.wo-past .wo-btn { min-height: 54px; font-size: 1.1rem; }
+.wo-more { margin-top: 14px; }
+.wo-ask { display: grid; justify-items: start; gap: 16px; margin-bottom: 14px; }
+.wo-ask .wo-warn { margin: 0; }
+.wo-safe { display: flex; gap: 10px; color: var(--soft); }
+.wo-safe svg { margin-top: 2px; color: #0b7a43; }
+.wo-wait { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 160px; font-weight: 700; }
+.wo-my-back { display: inline-flex; align-items: center; gap: 8px; margin: 14px 6px 0; }
+
 /* ---------- phone bar ---------- */
 .wo-bar { position: fixed; z-index: 20; inset: auto 0 0; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); }
 .wo-bar .wo-hint { margin-bottom: 8px; text-align: center; line-height: 1.3; }

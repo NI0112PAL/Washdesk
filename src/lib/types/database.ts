@@ -182,6 +182,20 @@ export type TrackingPayload = {
   } | null;
 };
 
+/** What a customer sees behind their private "all my orders" link. No phone number or address in it. */
+export type PastOrders = {
+  name: string;
+  orders: (Pick<Order, "order_number" | "items" | "total_amount" | "balance_amount" | "order_status" | "delivery_date" | "created_at"> & {
+    /** Secret of the order's own tracking link. */
+    token: string;
+    /** The branch that made it: a business can have several. */
+    slug: string;
+    shop: string;
+  })[];
+  /** Sent from the order page, not made into an order by the shop yet. */
+  requests: { id: string; items: RequestItem[]; total: number; created_at: string }[];
+};
+
 export type RequestStatus = "new" | "converted" | "dismissed";
 export type RequestItem = { service_id: string; item_name: string; service_type: ServiceType; qty: number; price: number };
 /** An order a customer sent from the public order page, waiting for staff to turn it into a real order. */

@@ -56,6 +56,7 @@ export function Finale({ shop, orderHref, motion }: { shop: SiteShop; orderHref:
       </Glass>
       <footer>
         <span>© {new Date().getFullYear()} {shop.name}</span>
+        <Link href={`${orderHref}/my`}>My orders</Link>
         <Link href="/login">Shop staff sign in</Link>
         <Link href="/">WashDesk for shop owners</Link>
       </footer>

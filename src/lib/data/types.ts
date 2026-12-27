@@ -163,6 +163,8 @@ export interface Repo {
   createOrder(input: CreateOrderInput): Promise<{ id: string; order_number: number; public_token: string }>;
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   recordPayment(orderId: string, amount: number, method: PaymentMethod): Promise<void>;
+  /** WhatsApp link that sends a customer their private "all my orders" link. */
+  pastOrdersWaUrl(customerId: string): Promise<string>;
   notifyCustomer(orderId: string, type: "created" | "ready" | "update"): Promise<NotifyResult>;
 
   // bag photos (one per stage; a photo of a request moves to the order made from it)
