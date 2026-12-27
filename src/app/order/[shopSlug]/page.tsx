@@ -26,7 +26,7 @@ export default async function OrderPage({ params }: PageProps) {
   const data = await loadPublicStore(shopSlug);
   return (
     <div className={siteFonts}>
-      {data ? <OrderClient shop={data.shop} services={data.services} /> : <OrderNotFound />}
+      {data ? <OrderClient data={data} /> : <OrderNotFound />}
     </div>
   );
 }

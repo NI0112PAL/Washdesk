@@ -12,10 +12,8 @@ import { buildCustomerRequestMessage } from "@/lib/messages";
 import { addDays, birthDate, earliestDay, formatDay, monthNames } from "@/lib/order-dates";
 import { distanceKm, fill, isLatLng, mapsLink, quoteDelivery, type LatLng } from "@/lib/delivery";
 import { formatCurrency, getWhatsAppUrl } from "@/lib/utils";
+import { usePublicShop } from "@/lib/data/use-public-shop";
 import { SERVICE_TYPES, type PublicStorePayload, type ServiceType } from "@/lib/types/database";
-
-type Shop = PublicStorePayload["shop"];
-type Service = PublicStorePayload["services"][number];
 
 const SAVED_KEY = "washdesk_customer";
 const LOCALES: Locale[] = ["en", "hi", "gu"];
@@ -33,7 +31,8 @@ export function OrderNotFound() {
 }
 
 /** Big, plain, one-thing-at-a-time ordering screen. Large text and tap targets for elders and kids. */
-export function OrderClient({ shop, services }: { shop: Shop; services: Service[] }) {
+export function OrderClient({ data }: { data: PublicStorePayload }) {
+  const { shop, services, sample } = usePublicShop(data);
   const { t, tItem, tServiceType, locale, setLocale } = useLanguage();
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -190,27 +189,34 @@ export function OrderClient({ shop, services }: { shop: Shop; services: Service[
 
   /** Save the request in the shop's app so staff see it even if WhatsApp is never sent. Never blocks WhatsApp. */
   async function saveRequest(): Promise<boolean> {
+    const body = {
+      slug: shop.slug,
+      name: name.trim(),
+      phone,
+      address: pickup ? address.trim() : "",
+      dob: dob ?? "",
+      delivery_date: deliveryDay,
+      pickup,
+      express: fast,
+      location: pickup ? location : null,
+      note: note.trim(),
+      items: chosen.map((s) => ({ service_id: s.id, qty: qty[s.id] })),
+    };
+    let ok = false;
+    let id: string | undefined;
     try {
-      const res = await fetch("/api/order-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slug: shop.slug,
-          name: name.trim(),
-          phone,
-          address: pickup ? address.trim() : "",
-          dob: dob ?? "",
-          delivery_date: deliveryDay,
-          pickup,
-          express: fast,
-          location: pickup ? location : null,
-          note: note.trim(),
-          items: chosen.map((s) => ({ service_id: s.id, qty: qty[s.id] })),
-        }),
-      });
-      return res.ok;
+      const res = await fetch("/api/order-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      ok = res.ok;
+      if (ok) id = (await res.json()).id;
     } catch {
-      return false;
+      /* offline: WhatsApp still works */
+    }
+    if (!sample) return ok;
+    try {
+      (await import("@/lib/data/demo-repo")).saveDemoRequest(body, id);
+      return true;
+    } catch {
+      return ok;
     }
   }
 

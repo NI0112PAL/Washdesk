@@ -34,7 +34,7 @@ export default async function ShopSitePage({ params }: PageProps) {
   if (!data) notFound();
   return (
     <div className={siteFonts}>
-      <CustomerSite shop={data.shop} services={data.services} />
+      <CustomerSite data={data} />
     </div>
   );
 }

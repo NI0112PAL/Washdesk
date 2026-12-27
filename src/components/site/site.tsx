@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Pause, Play } from "lucide-react";
 import type { PublicStorePayload } from "@/lib/types/database";
+import { usePublicShop } from "@/lib/data/use-public-shop";
 import { AppSection } from "./app-section";
 import { Distance } from "./distance";
 import { Finale } from "./finale";
@@ -20,7 +21,8 @@ export type SiteShop = PublicStorePayload["shop"];
 export type SiteService = PublicStorePayload["services"][number];
 
 /** Public website a shop shows its customers. Separate look from the app; ordering happens on /order/<slug>. */
-export function CustomerSite({ shop, services }: { shop: SiteShop; services: SiteService[] }) {
+export function CustomerSite({ data }: { data: PublicStorePayload }) {
+  const { shop, services } = usePublicShop(data);
   const orderHref = `/order/${encodeURIComponent(shop.slug)}`;
   const [serviceType, setServiceType] = useState<string | null>(null);
   const [past, setPast] = useState(false); // past the hero: show the phone order bar

@@ -109,13 +109,18 @@ export function getWhatsAppUrl(phone: string, message: string): string {
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
 }
 
-/** The link a shop shares with customers (QR, WhatsApp status, shop wall). */
 /** Home-screen label for a shop: "SparkClean — Hauz Khas" -> "SparkClean" (labels get ~12 characters). */
 export function shortShopName(name: string): string {
   const brand = name.split(/\s[—–-]\s/)[0].trim() || name.trim();
   return brand.length > 14 ? brand.slice(0, 14).trim() : brand;
 }
 
+/** The shop's public website. */
+export function getShopSiteUrl(shopSlug: string, base?: string): string {
+  return `${(base || getBaseUrl()).replace(/\/$/, "")}/shop/${shopSlug}`;
+}
+
+/** The link a shop shares with customers (QR, WhatsApp status, shop wall). */
 export function getOrderPageUrl(shopSlug: string, base?: string): string {
   return `${(base || getBaseUrl()).replace(/\/$/, "")}/order/${shopSlug}`;
 }

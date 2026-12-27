@@ -398,6 +398,10 @@ export const EXTRA = {
   // shop side: share the ordering link
   "share.title": ["Customer ordering link", "ग्राहक ऑर्डर लिंक", "ગ્રાહક ઓર્ડર લિંક"],
   "share.desc": ["Customers order from their phone in 3 taps and the order reaches your WhatsApp. Share this link or stick the QR on your shop.", "ग्राहक फ़ोन से 3 टैप में ऑर्डर करते हैं और ऑर्डर आपके WhatsApp पर आता है। यह लिंक भेजें या QR दुकान पर लगाएँ।", "ગ્રાહકો ફોનથી 3 ટેપમાં ઓર્ડર કરે છે અને ઓર્ડર તમારા WhatsApp પર આવે છે. આ લિંક મોકલો અથવા QR દુકાન પર લગાવો."],
+  "share.siteTitle": ["Your website", "आपकी वेबसाइट", "તમારી વેબસાઇટ"],
+  "share.siteDesc": ["The shop's own website. Rates, phone, address and pickup charges you change here show on it too, and orders placed there arrive in Requests.", "आपकी दुकान की अपनी वेबसाइट। यहाँ बदले गए रेट, फ़ोन, पता और पिकअप चार्ज वहाँ भी बदल जाते हैं, और वहाँ से आए ऑर्डर रिक्वेस्ट में दिखते हैं।", "તમારી દુકાનની પોતાની વેબસાઇટ. અહીં બદલેલા રેટ, ફોન, સરનામું અને પિકઅપ ચાર્જ ત્યાં પણ બદલાય છે, અને ત્યાંથી આવેલા ઓર્ડર રિક્વેસ્ટમાં દેખાય છે."],
+  "share.siteMsg": ["Hello! See our laundry's services and prices, and order a pickup, on our website:", "नमस्ते! हमारी लॉन्ड्री की सेवाएँ और रेट देखें और पिकअप ऑर्डर करें, हमारी वेबसाइट पर:", "નમસ્તે! અમારી લોન્ડ્રીની સેવાઓ અને રેટ જુઓ અને પિકઅપ ઓર્ડર કરો, અમારી વેબસાઇટ પર:"],
+  "share.siteOpen": ["Open website", "वेबसाइट खोलें", "વેબસાઇટ ખોલો"],
   "share.copy": ["Copy link", "लिंक कॉपी करें", "લિંક કૉપી કરો"],
   "share.copied": ["Link copied", "लिंक कॉपी हुई", "લિંક કૉપી થઈ"],
   "share.whatsapp": ["Share on WhatsApp", "WhatsApp पर भेजें", "WhatsApp પર મોકલો"],

@@ -140,6 +140,9 @@ function ShopCard({ shop: s, stat, orgExpired }: { shop: AdminStore; stat?: Over
         <span className="text-slate-500">
           {t("admin.lastOrder")}: {stat?.last_order_at ? new Date(stat.last_order_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—"}
         </span>
+        <a href={`/shop/${encodeURIComponent(s.slug)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:text-primary-dark">
+          <ExternalLink className="w-3.5 h-3.5" /> {t("share.siteOpen")}
+        </a>
         <a href={`/order/${encodeURIComponent(s.slug)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:text-primary-dark">
           <ExternalLink className="w-3.5 h-3.5" /> {t("admin.orderPage")}
         </a>

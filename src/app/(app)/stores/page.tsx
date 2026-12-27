@@ -3,15 +3,16 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, ExternalLink, MapPin, Phone, Plus, Settings } from "lucide-react";
+import { Building2, ExternalLink, Globe, MapPin, Phone, Plus, Settings } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, EmptyState, Input, Modal, PageHeader, Select } from "@/components/ui";
+import { hasPublicPages } from "@/lib/demo-data";
 import { NoAccess } from "@/components/ui/no-access";
 
 export default function StoresPage() {
-  const { repo, org, stores, can, reload, setActiveStoreId } = useApp();
+  const { repo, demoMode, org, stores, can, reload, setActiveStoreId } = useApp();
   const { t } = useLanguage();
   const toast = useToast();
   const router = useRouter();
@@ -58,8 +59,13 @@ export default function StoresPage() {
                 <p className="flex items-start gap-2"><MapPin className="w-4 h-4 mt-0.5 shrink-0" /> {s.address || "—"}</p>
                 <p className="flex items-center gap-2"><Phone className="w-4 h-4 shrink-0" /> {s.phone || "—"}</p>
               </div>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => { setActiveStoreId(s.id); router.push("/settings"); }}><Settings className="w-4 h-4" /> {t("nav.settings")}</Button>
+                {hasPublicPages(s.slug, demoMode) && (
+                  <a href={`/shop/${encodeURIComponent(s.slug)}`} target="_blank" rel="noreferrer">
+                    <Button size="sm" variant="outline"><Globe className="w-4 h-4" /> {t("share.siteOpen")}</Button>
+                  </a>
+                )}
                 <Button size="sm" variant="ghost" onClick={() => { setActiveStoreId(s.id); router.push("/dashboard"); }}><ExternalLink className="w-4 h-4" /> {t("stores.open")}</Button>
               </div>
             </Card>

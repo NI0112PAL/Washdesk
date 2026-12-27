@@ -598,8 +598,8 @@ export default function LoginPage() {
                         <span className="sr-only">: {t(p.desc)}</span>
                       </button>
                     ))}
-                    {/* Customer side: the public order page of the demo shop (no login, like a real customer). */}
-                    <Link href="/order/demo" title={t("login.demoCustomerDesc")} className={cn(DEMO_TILE, "col-span-2")}>
+                    {/* Customer side: the demo shop's website, which leads to its order page (no login, like a real customer). */}
+                    <Link href="/shop/demo" title={t("login.demoCustomerDesc")} className={cn(DEMO_TILE, "col-span-2")}>
                       <span className={DEMO_TILE_ICON}>
                         <ShoppingBag className="w-3.5 h-3.5" />
                       </span>

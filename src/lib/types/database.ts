@@ -213,6 +213,8 @@ export type OrderRequest = {
 
 /** What the public customer order page may know about a store (see get_public_store). */
 export type PublicStorePayload = {
+  /** The built-in sample shop, not one in the database: its admin is the demo in this browser. */
+  sample?: boolean;
   shop: Pick<Store, "name" | "slug" | "logo_url" | "address" | "phone"> & {
     location: LatLng | null;
     delivery: DeliverySettings;

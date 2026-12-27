@@ -15,14 +15,16 @@ import type {
   Store,
   User,
   OrderRequest,
+  PublicStorePayload,
 } from "@/lib/types/database";
 import { roleHas, highestRole, type Permission } from "@/lib/permissions";
 import { buildOrderMessage } from "@/lib/messages";
 import { getWhatsAppUrl } from "@/lib/utils";
 import { DEMO_CATALOG, DEMO_TRACKING_STORE } from "@/lib/demo-data";
-import { deliverySettings, quoteDelivery } from "@/lib/delivery";
+import { deliverySettings, quoteDelivery, storeLocation } from "@/lib/delivery";
 import { overviewFromRecords } from "@/lib/admin-overview";
 import { isDob } from "@/lib/dates";
+import { buildDemoRequest, validateRequest } from "./demo-requests";
 import type {
   CustomerSummary,
   DashboardStats,
@@ -43,6 +45,7 @@ export type DemoPersona = "owner" | "manager" | "cashier" | "operator" | "super_
 const PERSONA_KEY = "washdesk_demo_persona";
 const DB_KEY = "washdesk_demo_db_v3"; // v3: customers have a date of birth
 const PHOTO_KEY = "washdesk_demo_photos";
+const REQUEST_KEY = "washdesk_demo_requests";
 
 export function getDemoPersona(): DemoPersona | null {
   if (typeof window === "undefined") return null;
@@ -62,6 +65,7 @@ export function resetDemoData() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(DB_KEY);
   localStorage.removeItem(PHOTO_KEY);
+  localStorage.removeItem(REQUEST_KEY);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -313,15 +317,58 @@ export function findDemoTracking(token: string): { store: Store; order: Order; p
   return { store, order: withCustomer(db, order), photos: loadPhotos().filter((p) => p.ref_id === order.id) };
 }
 
-const sleep = () => Promise.resolve();
+/** The sample shop as the demo Store Admin in this browser last saved it, or null when that demo was never opened. */
+export function findDemoShop(): PublicStorePayload | null {
+  const raw = localStorage.getItem(DB_KEY);
+  if (!raw) return null;
+  const db = JSON.parse(raw) as Db;
+  const store = db.stores.find((s) => s.id === DEMO_STORE_1);
+  if (!store) return null;
+  const { name, slug, logo_url, address, phone } = store;
+  return {
+    sample: true,
+    shop: { name, slug, logo_url, address, phone, location: storeLocation(store), delivery: deliverySettings(store.delivery) },
+    services: db.services
+      .filter((s) => s.shop_id === DEMO_STORE_1)
+      .map(({ id, item_name, service_type, price, icon_name }) => ({ id, item_name, service_type, price, icon_name })),
+  };
+}
 
-async function fetchDemoRequests(): Promise<OrderRequest[]> {
+function loadLocalRequests(): OrderRequest[] {
   try {
-    const res = await fetch("/api/order-request", { cache: "no-store" });
-    if (!res.ok) return [];
-    return ((await res.json()).requests ?? []) as OrderRequest[];
+    return JSON.parse(localStorage.getItem(REQUEST_KEY) || "[]") as OrderRequest[];
   } catch {
     return [];
+  }
+}
+function saveLocalRequests(list: OrderRequest[]) {
+  localStorage.setItem(REQUEST_KEY, JSON.stringify(list.slice(0, 200)));
+}
+
+/**
+ * Keeps an order placed on the sample shop's page in this browser, priced from the rates edited here, so the demo
+ * Store Admin always finds it. `serverId` is its id in the server inbox (which other devices use), when it got there.
+ */
+export function saveDemoRequest(body: unknown, serverId?: string) {
+  const db = load();
+  const store = db.stores.find((s) => s.id === DEMO_STORE_1);
+  const req = buildDemoRequest(validateRequest(body), store, db.services.filter((s) => s.shop_id === DEMO_STORE_1));
+  saveLocalRequests([serverId ? { ...req, id: serverId } : req, ...loadLocalRequests()]);
+}
+
+const sleep = () => Promise.resolve();
+
+/** Orders placed in this browser, plus those other devices sent to the server inbox. */
+async function fetchDemoRequests(): Promise<OrderRequest[]> {
+  const local = loadLocalRequests();
+  try {
+    const res = await fetch("/api/order-request", { cache: "no-store" });
+    if (!res.ok) return local;
+    const remote = ((await res.json()).requests ?? []) as OrderRequest[];
+    const seen = new Set(local.map((r) => r.id));
+    return [...local, ...remote.filter((r) => !seen.has(r.id))].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  } catch {
+    return local;
   }
 }
 
@@ -591,7 +638,10 @@ export const demoRepo: Repo = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status, orderId }),
     });
-    if (!res.ok) throw new Error("Could not update the request.");
+    const local = loadLocalRequests();
+    const mine = local.some((x) => x.id === id);
+    if (!res.ok && !mine) throw new Error("Could not update the request."); // the server may have forgotten one kept here
+    if (mine) saveLocalRequests(local.map((x) => (x.id === id ? { ...x, status, order_id: orderId ?? null } : x)));
     const photos = loadPhotos();
     if (orderId && photos.some((p) => p.ref_id === id)) savePhotos(photos.map((p) => (p.ref_id === id ? { ...p, ref_id: orderId } : p)));
   },

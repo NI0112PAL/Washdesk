@@ -70,6 +70,9 @@ export const DEMO_CATALOG: [ServiceType, string, number, string][] = [
   ["Express Wash", "T-Shirt", 100, "tshirt"],
 ];
 
+/** In demo mode only the first shop has public pages; the other sample shops exist only in the browser. */
+export const hasPublicPages = (slug: string, demoMode: boolean) => !demoMode || slug === DEMO_TRACKING_STORE.slug;
+
 /** Same items/ids as demo store 1, so the public /order/demo page and the demo POS agree. */
 export const DEMO_PUBLIC_SERVICES: PublicStorePayload["services"] = DEMO_CATALOG.map(([service_type, item_name, price, icon_name], i) => ({
   id: `svc-0-${i}`, item_name, service_type, price, icon_name,

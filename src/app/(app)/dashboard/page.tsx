@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, IndianRupee, PackageCheck, PlusCircle, Search, ShoppingBag, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Globe, IndianRupee, PackageCheck, PlusCircle, Search, ShoppingBag, Wallet } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button, Card, CardHeader, EmptyState, PageHeader, Skeleton, StatCard, StatusBadge } from "@/components/ui";
 import { OrderActions } from "@/components/orders/order-actions";
 import { DeliveryTime, PickDropTag, StoreTag } from "@/components/orders/bits";
+import { hasPublicPages } from "@/lib/demo-data";
 import { formatCurrency, generateOrderDisplay } from "@/lib/utils";
 import type { DashboardStats } from "@/lib/data/types";
 import type { Order } from "@/lib/types/database";
@@ -45,7 +46,7 @@ function MiniOrder({ order, onChanged, showActions }: { order: Order; onChanged:
 }
 
 export default function DashboardPage() {
-  const { repo, scopeStoreIds, currentStore, org, can, locked, user } = useApp();
+  const { repo, demoMode, scopeStoreIds, currentStore, org, can, locked, user } = useApp();
   const { t } = useLanguage();
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -87,9 +88,16 @@ export default function DashboardPage() {
         title={`${greet}${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
         subtitle={`${currentStore ? currentStore.name : `${org?.name ?? ""} · ${t("shell.allStores")}`}`}
         actions={
-          can("orders.create") && !locked ? (
-            <Link href="/orders/new"><Button size="lg"><PlusCircle className="w-5 h-5" /> {t("dash.newOrder")}</Button></Link>
-          ) : undefined
+          <>
+            {currentStore && hasPublicPages(currentStore.slug, demoMode) && (
+              <a href={`/shop/${encodeURIComponent(currentStore.slug)}`} target="_blank" rel="noreferrer">
+                <Button size="lg" variant="outline"><Globe className="w-5 h-5" /> <span className="sr-only sm:not-sr-only">{t("share.siteTitle")}</span></Button>
+              </a>
+            )}
+            {can("orders.create") && !locked && (
+              <Link href="/orders/new"><Button size="lg"><PlusCircle className="w-5 h-5" /> {t("dash.newOrder")}</Button></Link>
+            )}
+          </>
         }
       />
 

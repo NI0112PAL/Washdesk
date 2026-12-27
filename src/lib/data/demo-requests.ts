@@ -1,7 +1,7 @@
 import { DEMO_PUBLIC_SERVICES, DEMO_TRACKING_STORE } from "@/lib/demo-data";
 import { deliverySettings, distanceKm, isLatLng, quoteDelivery, storeLocation, type LatLng } from "@/lib/delivery";
 import { isDay, isDob } from "@/lib/dates";
-import type { OrderRequest, RequestStatus } from "@/lib/types/database";
+import type { OrderRequest, PublicStorePayload, RequestStatus, Store } from "@/lib/types/database";
 
 /**
  * Demo mode only (no MongoDB configured). The demo database lives in the owner's browser (localStorage),
@@ -71,14 +71,19 @@ export function validateRequest(b: unknown): NewRequestInput {
   return { name, phone, address: pickup ? address : "", dob, delivery_date, pickup, express: pickup && x.express === true, location: pickup ? location : null, note, items };
 }
 
-export function addDemoRequest(input: NewRequestInput): OrderRequest {
+/** Prices a request from the given rate list and delivery rules. The demo in the browser passes its own edited ones. */
+export function buildDemoRequest(
+  input: NewRequestInput,
+  shop: Pick<Store, "lat" | "lng" | "delivery"> = DEMO_TRACKING_STORE,
+  services: PublicStorePayload["services"] = DEMO_PUBLIC_SERVICES
+): OrderRequest {
   const items = input.items.map((i) => {
-    const svc = DEMO_PUBLIC_SERVICES.find((s) => s.id === i.service_id);
+    const svc = services.find((s) => s.id === i.service_id);
     if (!svc) throw new Error("Unknown item");
     return { service_id: svc.id, item_name: svc.item_name, service_type: svc.service_type, qty: i.qty, price: svc.price };
   });
   const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
-  const req: OrderRequest = {
+  return {
     id: `req-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     shop_id: DEMO_SHOP_ID,
     name: input.name,
@@ -93,8 +98,12 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
     status: "new",
     order_id: null,
     created_at: new Date().toISOString(),
-    ...quoteRequest(DEMO_TRACKING_STORE, input, subtotal),
+    ...quoteRequest(shop, input, subtotal),
   };
+}
+
+export function addDemoRequest(input: NewRequestInput): OrderRequest {
+  const req = buildDemoRequest(input);
   store().unshift(req);
   if (store().length > 200) store().length = 200;
   return req;

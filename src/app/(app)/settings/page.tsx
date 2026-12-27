@@ -7,7 +7,8 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, CardHeader, ConfirmDialog, EmptyState, Input, Modal, PageHeader, Select, Skeleton } from "@/components/ui";
 import { NoAccess } from "@/components/ui/no-access";
-import { OrderLinkCard } from "@/components/orders/order-link-card";
+import { hasPublicPages } from "@/lib/demo-data";
+import { ShopLinkCard } from "@/components/orders/order-link-card";
 import { GarmentIcon } from "@/components/ui/garment-icon";
 import { cn, formatCurrency } from "@/lib/utils";
 import { SERVICE_TYPES, type ServiceItem, type ServiceType } from "@/lib/types/database";
@@ -23,7 +24,7 @@ const toDeliveryForm = (d: DeliverySettings): DeliveryForm => ({
 const ICONS = ["shirt", "tshirt", "trouser", "saree", "blazer", "curtain", "blanket", "bedsheet", "towel"];
 
 export default function SettingsPage() {
-  const { repo, stores, currentStore, can, reload, org, topRole } = useApp();
+  const { repo, demoMode, stores, currentStore, can, reload, org, topRole } = useApp();
   const { t, tItem, tServiceType } = useLanguage();
   const toast = useToast();
 
@@ -308,7 +309,12 @@ export default function SettingsPage() {
           </Card>
         )}
 
-        <OrderLinkCard slug={store.slug} phone={store.phone} />
+        {hasPublicPages(store.slug, demoMode) && (
+          <>
+            <ShopLinkCard kind="site" slug={store.slug} phone={store.phone} />
+            <ShopLinkCard kind="order" slug={store.slug} phone={store.phone} />
+          </>
+        )}
 
         {org && (
           <Card>

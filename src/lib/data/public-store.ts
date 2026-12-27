@@ -7,7 +7,7 @@ import { deliverySettings, storeLocation } from "@/lib/delivery";
 function demoPublicStore(): PublicStorePayload {
   const { name, slug, logo_url, address, phone } = DEMO_TRACKING_STORE;
   const delivery = deliverySettings(DEMO_TRACKING_STORE.delivery);
-  return { shop: { name, slug, logo_url, address, phone, location: storeLocation(DEMO_TRACKING_STORE), delivery }, services: DEMO_PUBLIC_SERVICES };
+  return { sample: true, shop: { name, slug, logo_url, address, phone, location: storeLocation(DEMO_TRACKING_STORE), delivery }, services: DEMO_PUBLIC_SERVICES };
 }
 
 /** How long the "demo" shop waits for the database before showing the built-in sample (the driver waits 30 s). */
