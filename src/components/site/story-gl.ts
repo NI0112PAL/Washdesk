@@ -68,7 +68,7 @@ void main(){
  c*=1.-dim*shade;c*=1.-.22*smoothstep(.55,1.05,length((s-.5)*vec2(1.,.9)));
  gl_FragColor=vec4(c,1.);}`;
 
-type Clip = { video: HTMLVideoElement; tex: WebGLTexture; ready: boolean; live: boolean; still: HTMLImageElement };
+type Clip = { video: HTMLVideoElement; tex: WebGLTexture; live: boolean; fresh: boolean; still: HTMLImageElement };
 export type StoryGL = ReturnType<typeof createStoryGL>;
 
 export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement, reduced: boolean) {
@@ -103,6 +103,7 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
   };
+  const watched = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
   const clips: Clip[] = CLIPS.map((c, i) => {
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -112,13 +113,20 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     if (i > 0) video.src = `/site/story/${c.name}.mp4`;
     // a still of the first frame stands in until the clip can play
     const still = new Image();
-    const clip: Clip = { video, tex, ready: false, live: false, still };
+    const clip: Clip = { video, tex, live: false, fresh: true, still };
     still.onload = () => {
       if (dead || clip.live) return;
       upload(tex, still);
-      clip.ready = true;
       if (!running) draw(0);
     };
+    // copying a frame to the graphics card is the slow part, so do it only when the clip has a new one
+    if (watched) {
+      const seen = () => {
+        clip.fresh = true;
+        if (!dead) video.requestVideoFrameCallback(seen);
+      };
+      video.requestVideoFrameCallback(seen);
+    }
     if (i < 2) still.src = `/site/story/${c.name}.jpg`;
     return clip;
   });
@@ -179,9 +187,10 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
         if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - goal) > 0.03) v.currentTime = goal;
       } else if (v.paused && v.readyState >= 2) void v.play().catch(() => {});
     }
-    if (v.readyState >= 2 && !(reduced && i > 0)) {
+    if (v.readyState >= 2 && clips[i].fresh && !(reduced && i > 0)) {
       upload(clips[i].tex, v);
-      clips[i].live = clips[i].ready = true;
+      clips[i].live = true;
+      clips[i].fresh = !watched;
     }
   };
 
@@ -218,7 +227,8 @@ export function createStoryGL(canvas: HTMLCanvasElement, hero: HTMLVideoElement,
     raf = requestAnimationFrame(loop);
   };
   const resize = () => {
-    const d = Math.min(window.devicePixelRatio || 1, 1.5);
+    // the footage is 1600 wide, so more than about two million pixels only costs speed
+    const d = Math.min(window.devicePixelRatio || 1, Math.max(0.75, Math.sqrt(2e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight))));
     canvas.width = Math.round(canvas.clientWidth * d);
     canvas.height = Math.round(canvas.clientHeight * d);
     gl.viewport(0, 0, canvas.width, canvas.height);
