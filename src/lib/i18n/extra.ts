@@ -449,7 +449,8 @@ export const EXTRA = {
   "po.bill": ["Bill and status", "बिल और स्टेटस", "બિલ અને સ્ટેટસ"],
   "po.more": ["Show older orders", "और पुराने ऑर्डर दिखाएँ", "વધુ જૂના ઓર્ડર બતાવો"],
   "po.back": ["Go to the order page", "ऑर्डर पेज पर जाएँ", "ઓર્ડર પેજ પર જાઓ"],
-  "cust.ordersLink": ["Send orders link", "ऑर्डर लिंक भेजें", "ઓર્ડર લિંક મોકલો"],
+  "cust.ordersLink": ["Send link", "लिंक भेजें", "લિંક મોકલો"],
+  "cust.ordersLinkHint": ["Send the customer a private link to all their orders on WhatsApp", "ग्राहक को उनके सभी ऑर्डर का निजी लिंक WhatsApp पर भेजें", "ગ્રાહકને તેમના બધા ઓર્ડરની ખાનગી લિંક WhatsApp પર મોકલો"],
 
   // backup
   "backup.title": ["Data Backup", "डेटा बैकअप", "ડેટા બેકઅપ"],
