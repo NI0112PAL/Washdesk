@@ -39,6 +39,7 @@ export function Rail({ services, onPick, motion }: { services: SiteService[]; mo
     mm.add("(min-width: 900px)", () => {
       const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
       const swing = gsap.quickTo(".ws-hung", "rotation", { duration: 0.9, ease: "elastic.out(1, 0.35)" });
+      let timer = 0;
       gsap.to(track, {
         x: () => -dist(),
         ease: "none",
@@ -49,10 +50,14 @@ export function Rail({ services, onPick, motion }: { services: SiteService[]; mo
           pin: true,
           scrub: true,
           invalidateOnRefresh: true,
-          onUpdate: (t) => swing(gsap.utils.clamp(-9, 9, t.getVelocity() / 260)),
-          onScrubComplete: () => swing(0),
+          onUpdate: (t) => {
+            swing(gsap.utils.clamp(-6, 6, t.getVelocity() / 320));
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => swing(0), 90); // scrolling stopped: swing back to rest
+          },
         },
       });
+      return () => window.clearTimeout(timer);
     });
     mm.add("(max-width: 899px)", () => {
       const swing = gsap.quickTo(".ws-hung", "rotation", { duration: 0.9, ease: "elastic.out(1, 0.35)" });
@@ -82,9 +87,7 @@ export function Rail({ services, onPick, motion }: { services: SiteService[]; mo
         </li>
         {cards.map((c) => (
           <li key={c.type} className="ws-hung">
-            <svg className="ws-hook" viewBox="0 0 60 84" aria-hidden="true">
-              <path d="M30 84V58C30 46 50 44 50 25A20 20 0 1 0 10 25" fill="none" stroke="#d49a3f" strokeWidth="5" strokeLinecap="round" />
-            </svg>
+            <Image className="ws-hanger" src="/site/hanger.webp" alt="" width={1000} height={451} loading="lazy" />
             <button type="button" className="ws-card" onClick={() => onPick(c.type)}>
               {INFO[c.type].moving
                 ? <Clip motion={motion} name={INFO[c.type].img} />
