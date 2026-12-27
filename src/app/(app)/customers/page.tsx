@@ -2,22 +2,26 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MessageCircle, Phone, Search, Users } from "lucide-react";
+import { Cake, ChevronLeft, ChevronRight, MessageCircle, Phone, Search, Users } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
-import { Avatar, Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, PageHeader, Select, Skeleton } from "@/components/ui";
 import { NoAccess } from "@/components/ui/no-access";
 import { formatCurrency, formatDate, getWhatsAppUrl } from "@/lib/utils";
+import { formatBirthday, todayInIndia } from "@/lib/dates";
+import { monthNames } from "@/lib/order-dates";
 import type { CustomerSummary } from "@/lib/data/types";
 
 const PAGE = 20;
 
 export default function CustomersPage() {
   const { repo, org, can } = useApp();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [page, setPage] = useState(1);
+  const [birthMonth, setBirthMonth] = useState(0); // 0 = everyone
+  const thisMonth = Number(todayInIndia().slice(5, 7));
   const [data, setData] = useState<{ rows: CustomerSummary[]; total: number } | null>(null);
 
   useEffect(() => {
@@ -27,12 +31,17 @@ export default function CustomersPage() {
 
   const load = useCallback(async () => {
     if (!org) return;
-    setData(await repo.listCustomers(org.id, debounced, PAGE, (page - 1) * PAGE));
-  }, [repo, org, debounced, page]);
+    setData(await repo.listCustomers(org.id, debounced, PAGE, (page - 1) * PAGE, birthMonth || undefined));
+  }, [repo, org, debounced, page, birthMonth]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  function showMonth(m: number) {
+    setBirthMonth(m);
+    setPage(1);
+  }
 
   if (!can("customers.view")) return <NoAccess />;
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE));
@@ -45,10 +54,23 @@ export default function CustomersPage() {
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("cust.search")} aria-label={t("cust.search")} className="w-full h-11 pl-10 pr-4 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary" />
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Button variant={birthMonth === thisMonth ? "gold" : "outline"} className="h-11" aria-pressed={birthMonth === thisMonth} onClick={() => showMonth(birthMonth === thisMonth ? 0 : thisMonth)}>
+          <Cake className="w-4 h-4" /> {t("cust.thisMonth")}
+        </Button>
+        <Select
+          aria-label={t("cust.birthMonth")}
+          wrapperClassName="flex-1 min-w-36 sm:max-w-48"
+          value={String(birthMonth)}
+          onChange={(e) => showMonth(Number(e.target.value))}
+          options={[{ value: "0", label: t("cust.anyMonth") }, ...monthNames(locale).map((label, i) => ({ value: String(i + 1), label }))]}
+        />
+      </div>
+
       {!data ? (
         <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
       ) : data.rows.length === 0 ? (
-        <Card><EmptyState icon={<Users className="w-8 h-8" />} title={t("cust.none")} description={t("cust.noneDesc")} /></Card>
+        <Card><EmptyState icon={<Users className="w-8 h-8" />} title={t(birthMonth ? "cust.noBirthdays" : "cust.none")} description={t(birthMonth ? "cust.noBirthdaysDesc" : "cust.noneDesc")} /></Card>
       ) : (
         <Card className="divide-y divide-slate-100 overflow-hidden">
           {data.rows.map((r) => {
@@ -66,6 +88,7 @@ export default function CustomersPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-slate-900 truncate">{r.customer.name}</p>
                     <p className="text-xs text-slate-500 truncate">{r.customer.phone}{r.customer.address ? ` · ${r.customer.address}` : ""}</p>
+                    {r.customer.dob && <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700"><Cake className="w-3.5 h-3.5 shrink-0" /> {formatBirthday(r.customer.dob, locale)}</p>}
                   </div>
                   <div className="hidden sm:block text-right text-xs text-slate-500 w-28">
                     <p><span className="font-semibold text-slate-800">{r.orders_count}</span> {t("orders.title").toLowerCase()}</p>

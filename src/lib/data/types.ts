@@ -4,12 +4,14 @@ import type {
   Membership,
   Order,
   OrderEvent,
+  OrderPhoto,
   OrderStatus,
   Organization,
   OrderRequest,
   Payment,
   PaymentMethod,
   PaymentStatus,
+  PhotoStage,
   RequestStatus,
   Role,
   ServiceItem,
@@ -59,7 +61,12 @@ export interface CreateOrderInput {
   pickup?: boolean;
   express?: boolean;
   distanceKm?: number | null;
+  /** Customer's date of birth (YYYY-MM-DD). Empty leaves the saved one as it is. */
+  dob?: string;
 }
+
+/** What a bag photo belongs to: an order, or a customer request that is not an order yet. */
+export type PhotoOwner = "order" | "request";
 
 export interface OrderDetail {
   order: Order;
@@ -147,7 +154,8 @@ export interface Repo {
 
   // customers (org-wide)
   findCustomer(orgId: string, phone: string): Promise<Customer | null>;
-  listCustomers(orgId: string, search: string, limit: number, offset: number): Promise<{ rows: CustomerSummary[]; total: number }>;
+  /** birthMonth 1-12 = only customers born in that month, in day order. */
+  listCustomers(orgId: string, search: string, limit: number, offset: number, birthMonth?: number): Promise<{ rows: CustomerSummary[]; total: number }>;
 
   // orders
   listOrders(q: OrderQuery): Promise<OrderPage>;
@@ -156,6 +164,11 @@ export interface Repo {
   updateOrderStatus(orderId: string, status: OrderStatus): Promise<void>;
   recordPayment(orderId: string, amount: number, method: PaymentMethod): Promise<void>;
   notifyCustomer(orderId: string, type: "created" | "ready" | "update"): Promise<NotifyResult>;
+
+  // bag photos (one per stage; a photo of a request moves to the order made from it)
+  listPhotos(owner: PhotoOwner, ids: string[]): Promise<OrderPhoto[]>;
+  /** image = JPEG data URL from shrinkPhoto(). Replaces the earlier photo of that stage until the order is delivered. */
+  savePhoto(owner: PhotoOwner, id: string, stage: PhotoStage, image: string): Promise<OrderPhoto>;
 
   // customer order requests (from the public order page)
   /** "new" = waiting for staff; "done" = already converted or dismissed. */

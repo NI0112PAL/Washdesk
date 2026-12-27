@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document } from "mongoose";
+import { PHOTO_KEEP_DAYS } from "@/lib/photos";
 
 // ---------- User ----------
 export interface IUser extends Document {
@@ -171,6 +172,7 @@ export interface ICustomer extends Document {
   phone: string;
   name: string;
   address: string;
+  dob: string | null;
 }
 
 const CustomerSchema = new Schema<ICustomer>({
@@ -179,6 +181,7 @@ const CustomerSchema = new Schema<ICustomer>({
   phone: { type: String, required: true },
   name: { type: String, required: true },
   address: { type: String, default: "" },
+  dob: { type: String, default: null }, // YYYY-MM-DD
 });
 
 // ---------- Order ----------
@@ -288,6 +291,8 @@ export interface IOrderRequest extends Document {
   distance_km: number | null;
   delivery_fee: number | null;
   express_fee: number;
+  dob: string;
+  delivery_date: string;
   created_at: Date;
 }
 
@@ -315,7 +320,32 @@ const OrderRequestSchema = new Schema<IOrderRequest>({
   distance_km: { type: Number, default: null },
   delivery_fee: { type: Number, default: null }, // null = shop confirms the charge
   express_fee: { type: Number, default: 0 },
+  dob: { type: String, default: "" }, // YYYY-MM-DD
+  delivery_date: { type: String, default: "" }, // YYYY-MM-DD, the day the customer asked for
   created_at: { type: Date, default: Date.now },
+});
+
+// ---------- OrderPhoto (the customer's bag at pickup and at delivery) ----------
+export interface IOrderPhoto extends Document {
+  _id: mongoose.Types.ObjectId;
+  shop_id: mongoose.Types.ObjectId;
+  order_id: mongoose.Types.ObjectId | null;
+  request_id: mongoose.Types.ObjectId | null;
+  stage: "pickup" | "delivery";
+  data: Buffer;
+  taken_by: string | null;
+  created_at: Date;
+}
+
+const OrderPhotoSchema = new Schema<IOrderPhoto>({
+  shop_id: { type: Schema.Types.ObjectId, ref: "Store", required: true },
+  order_id: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
+  request_id: { type: Schema.Types.ObjectId, ref: "OrderRequest", default: null, index: true },
+  stage: { type: String, enum: ["pickup", "delivery"], required: true },
+  data: { type: Buffer, required: true }, // JPEG
+  taken_by: { type: String, default: null },
+  // MongoDB deletes the photo by itself this long after it was taken.
+  created_at: { type: Date, default: Date.now, expires: PHOTO_KEEP_DAYS * 24 * 60 * 60 },
 });
 
 // ---------- Counter (for auto-incrementing order numbers per store) ----------
@@ -342,4 +372,5 @@ export const Order = mongoose.models.Order || mongoose.model<IOrder>("Order", Or
 export const Payment = mongoose.models.Payment || mongoose.model<IPayment>("Payment", PaymentSchema);
 export const OrderEvent = mongoose.models.OrderEvent || mongoose.model<IOrderEvent>("OrderEvent", OrderEventSchema);
 export const OrderRequest = mongoose.models.OrderRequest || mongoose.model<IOrderRequest>("OrderRequest", OrderRequestSchema);
+export const OrderPhoto = mongoose.models.OrderPhoto || mongoose.model<IOrderPhoto>("OrderPhoto", OrderPhotoSchema);
 export const Counter = mongoose.models.Counter || mongoose.model<ICounter>("Counter", CounterSchema);

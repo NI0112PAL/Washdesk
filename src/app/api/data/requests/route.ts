@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OrderRequest } from "@/lib/mongodb/models";
+import { Order, OrderPhoto, OrderRequest } from "@/lib/mongodb/models";
 import { assertStore, assertStores, errorResponse, isId, requireUser } from "@/lib/access";
 import { requestDeliveryOut } from "@/lib/delivery";
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
           id: String(req._id), shop_id: String(req.shop_id), name: req.name, phone: req.phone,
           address: req.address, pickup: req.pickup, note: req.note, items: req.items,
           est_total: req.est_total, status: req.status, order_id: req.order_id ? String(req.order_id) : null,
-          ...requestDeliveryOut(req),
+          ...requestDeliveryOut(req), dob: req.dob || "", delivery_date: req.delivery_date || "",
           created_at: req.created_at instanceof Date ? req.created_at.toISOString() : req.created_at,
         },
       });
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       id: String(r._id), shop_id: String(r.shop_id), name: r.name, phone: r.phone,
       address: r.address, pickup: r.pickup, note: r.note, items: r.items,
       est_total: r.est_total, status: r.status, order_id: r.order_id ? String(r.order_id) : null,
-      ...requestDeliveryOut(r),
+      ...requestDeliveryOut(r), dob: r.dob || "", delivery_date: r.delivery_date || "",
       created_at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
     }));
     return NextResponse.json({ requests: mapped });
@@ -64,6 +64,10 @@ export async function PATCH(request: NextRequest) {
     if (!req) return NextResponse.json({ error: "Request not found" }, { status: 404 });
     await assertStore(a, String(req.shop_id), "orders.create");
     await OrderRequest.findByIdAndUpdate(id, { status, ...(orderId ? { order_id: orderId } : {}) });
+    // A bag photo taken at the customer's door belongs to the order from now on.
+    if (orderId && (await Order.exists({ _id: orderId, shop_id: req.shop_id }))) {
+      await OrderPhoto.updateMany({ request_id: id, order_id: null }, { order_id: orderId });
+    }
     return NextResponse.json({ success: true });
   } catch (e) {
     return errorResponse(e);

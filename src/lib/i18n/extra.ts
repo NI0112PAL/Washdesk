@@ -162,6 +162,37 @@ export const EXTRA = {
   "cust.noneDesc": ["Customers appear here after their first order.", "पहले ऑर्डर के बाद ग्राहक यहाँ दिखेंगे।", "પહેલા ઓર્ડર પછી ગ્રાહકો અહીં દેખાશે."],
   "cust.spent": ["spent", "खर्च", "ખર્ચ"],
 
+  "cust.dob": ["Date of birth", "जन्म तिथि", "જન્મ તારીખ"],
+  "cust.dobHint": ["Optional. For birthday month offers.", "ज़रूरी नहीं। जन्मदिन के महीने के ऑफ़र के लिए।", "જરૂરી નથી. જન્મદિવસના મહિનાની ઓફર માટે."],
+  "cust.birthMonth": ["Birthday month", "जन्मदिन का महीना", "જન્મદિવસનો મહિનો"],
+  "cust.anyMonth": ["All customers", "सभी ग्राहक", "બધા ગ્રાહકો"],
+  "cust.thisMonth": ["Birthdays this month", "इस महीने के जन्मदिन", "આ મહિનાના જન્મદિવસ"],
+  "cust.noBirthdays": ["No birthdays in this month", "इस महीने कोई जन्मदिन नहीं", "આ મહિને કોઈ જન્મદિવસ નથી"],
+  "cust.noBirthdaysDesc": ["Only customers whose date of birth is saved show here.", "जिनकी जन्म तिथि सेव है, वही ग्राहक यहाँ दिखते हैं।", "જેમની જન્મ તારીખ સેવ છે તે જ ગ્રાહકો અહીં દેખાય છે."],
+
+  // bill
+  "bill.title": ["Bill", "बिल", "બિલ"],
+  "bill.no": ["Bill No.", "बिल नं.", "બિલ નં."],
+  "bill.pdf": ["Download PDF", "PDF डाउनलोड करें", "PDF ડાઉનલોડ કરો"],
+  "bill.image": ["Save as photo", "फ़ोटो सेव करें", "ફોટો સેવ કરો"],
+  "bill.share": ["Share bill photo", "बिल की फ़ोटो भेजें", "બિલનો ફોટો મોકલો"],
+  "bill.send": ["Send bill on WhatsApp", "WhatsApp पर बिल भेजें", "WhatsApp પર બિલ મોકલો"],
+
+  // bag photos
+  "photo.title": ["Bag photo", "पोटली की फ़ोटो", "પોટલીનો ફોટો"],
+  "photo.pickup": ["When collected", "कपड़े लेते समय", "કપડાં લેતી વખતે"],
+  "photo.delivery": ["When delivered", "डिलीवरी के समय", "ડિલિવરી વખતે"],
+  "photo.take": ["Take photo", "फ़ोटो लें", "ફોટો લો"],
+  "photo.retake": ["Take again", "फिर से लें", "ફરીથી લો"],
+  "photo.none": ["No photo", "फ़ोटो नहीं है", "ફોટો નથી"],
+  "photo.shopHint": ["The customer sees these photos on their order link.", "ग्राहक अपने ऑर्डर लिंक पर ये फ़ोटो देखता है।", "ગ્રાહક પોતાની ઓર્ડર લિંક પર આ ફોટા જુએ છે."],
+  "photo.customerHint": ["Check that it is the same bag.", "देख लें कि यह वही पोटली है।", "જોઈ લો કે આ એ જ પોટલી છે."],
+  "photo.checkTitle": ["Check the bag before delivery", "डिलीवरी से पहले पोटली मिलाएँ", "ડિલિવરી પહેલાં પોટલી મેળવો"],
+  "photo.checkHint": ["Match it with the first photo, then take a photo of the bag you are handing over.", "पहली फ़ोटो से मिलाएँ, फिर दी जा रही पोटली की फ़ोटो लें।", "પહેલા ફોટા સાથે મેળવો, પછી આપી રહ્યા છો તે પોટલીનો ફોટો લો."],
+  "photo.deliverWithout": ["Deliver without photo", "बिना फ़ोटो डिलीवर करें", "ફોટો વગર ડિલિવર કરો"],
+  "photo.saved": ["Photo saved", "फ़ोटो सेव हो गई", "ફોટો સેવ થયો"],
+  "photo.unreadable": ["This photo could not be opened. Please take it again.", "यह फ़ोटो नहीं खुली। फिर से लें।", "આ ફોટો ખૂલ્યો નહીં. ફરીથી લો."],
+
   // reports
   "rep.subtitle": ["Sales and collections for your stores", "आपके स्टोर की बिक्री और वसूली", "તમારા સ્ટોરનું વેચાણ અને કલેક્શન"],
   "rep.today": ["Today", "आज", "આજે"],
@@ -333,6 +364,7 @@ export const EXTRA = {
   "req.createOrder": ["Make order", "ऑर्डर बनाएँ", "ઓર્ડર બનાવો"],
   "req.dismiss": ["Dismiss", "हटाएँ", "હટાવો"],
   "req.dismissed": ["Dismissed", "हटाई गई", "હટાવી"],
+  "req.wantedOn": ["Delivery asked for", "डिलीवरी चाहिए", "ડિલિવરી જોઈએ"],
   "req.converted": ["Order made", "ऑर्डर बना", "ઓર્ડર બન્યો"],
   "req.dismissTitle": ["Dismiss this request?", "यह रिक्वेस्ट हटाएँ?", "આ રિક્વેસ્ટ હટાવવી?"],
   "req.dismissMsg": ["Use this for spam or if the customer cancelled. You can't undo it.", "स्पैम या ग्राहक के रद्द करने पर इस्तेमाल करें। इसे वापस नहीं कर सकते।", "સ્પામ અથવા ગ્રાહકે રદ કર્યું હોય ત્યારે વાપરો. પાછું ન થઈ શકે."],

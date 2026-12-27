@@ -25,16 +25,19 @@ Laundry & dry-cleaning POS/SaaS. Next.js 16 (App Router) + React 19 + Tailwind 4
 | `/super-admin` | Orgs, stores, plans management (super_admin role) |
 | `/shop/[shopSlug]` | Public customer website (3D scroll site, live prices, links to `/order`). Code in `components/site`, media in `public/site` |
 | `/track/[shopSlug]/[orderNumber]` | Public SSR order tracking + UPI pay |
+| `/api/order-photo/[id]` | Bag photo; needs a staff login or the order's tracking token |
 | `/api/notify-whatsapp` | Builds message; AiSensy API if key set, else returns wa.me link |
 
 ## Data model (MongoDB — src/lib/mongodb/models.ts)
-Models: User, Plan, Organization, Store, Membership, Invite, ServiceItem, Customer, Order, Payment, OrderEvent, OrderRequest, Counter.
+Models: User, Plan, Organization, Store, Membership, Invite, ServiceItem, Customer, Order, Payment, OrderEvent, OrderRequest, OrderPhoto, Counter.
+OrderPhoto holds the bag photos (JPEG, about 100 KB each, one at pickup and one at delivery); MongoDB deletes them after 90 days (`PHOTO_KEEP_DAYS` in `lib/photos.ts`).
 Auto order_number via Counter collection with atomic `$inc`. JWT auth with `jose` and `bcryptjs` for password hashing.
 
 ## Key code
 - `components/providers/app-provider.tsx` — loads auth user + shop into context; demo mode flag in localStorage.
 - `lib/demo-data.ts` — demo shop/services/orders (localStorage), `isMongoConfigured()`.
 - `lib/data/mongo-repo.ts` — `Repo` interface implementation using fetch calls to `/api/data/*` routes.
+- `lib/bill.ts` — draws the customer's bill in the browser; the same drawing gives the image and the PDF.
 - `lib/auth.ts` — JWT auth utilities (signToken, verifyToken, loginUser, signupUser, etc.).
 - `lib/mongodb/connection.ts` — MongoDB singleton connection with global cache for Next.js hot reload.
 - `middleware.ts` — JWT-based route protection.

@@ -3,6 +3,7 @@ import { Order, Customer, ServiceItem, Store, Payment, OrderEvent, Counter } fro
 import { assertStore, errorResponse, requireUser } from "@/lib/access";
 import crypto from "crypto";
 import { deliverySettings, quoteDelivery } from "@/lib/delivery";
+import { isDob } from "@/lib/dates";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,16 +30,18 @@ async function create(request: NextRequest) {
     return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
   }
   if (method && !["cash", "upi", "card"].includes(method)) return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
+  if (input.dob && !isDob(input.dob)) return NextResponse.json({ error: "Enter a valid date of birth" }, { status: 400 });
+  const dob: string | null = input.dob || null;
   await assertStore(a, storeId, "orders.create");
   const store = await Store.findById(storeId).lean();
   if (!store) return NextResponse.json({ error: "Store not found" }, { status: 404 });
 
   let customer = await Customer.findOne({ org_id: store.org_id, phone }).lean();
   if (!customer) {
-    customer = await Customer.create({ org_id: store.org_id, shop_id: storeId, phone, name, address: address || "" });
+    customer = await Customer.create({ org_id: store.org_id, shop_id: storeId, phone, name, address: address || "", dob });
     customer = customer.toObject();
-  } else if (customer.name !== name || (address && customer.address !== address)) {
-    await Customer.findByIdAndUpdate(customer._id, { name, ...(address ? { address } : {}) });
+  } else if (customer.name !== name || (address && customer.address !== address) || (dob && customer.dob !== dob)) {
+    await Customer.findByIdAndUpdate(customer._id, { name, ...(address ? { address } : {}), ...(dob ? { dob } : {}) });
   }
 
   const services = await ServiceItem.find({ shop_id: storeId }).lean();

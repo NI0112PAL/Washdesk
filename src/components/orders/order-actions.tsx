@@ -7,6 +7,7 @@ import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useToast } from "@/components/ui/toast";
 import { Button, Input, Modal } from "@/components/ui";
+import { BagPhotos } from "@/components/orders/bag-photos";
 import { cn, formatCurrency, generateOrderDisplay } from "@/lib/utils";
 import type { Order, OrderStatus, PaymentMethod } from "@/lib/types/database";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -40,11 +41,11 @@ export function useOrderActions(onChanged: () => void) {
     }
   }
 
-  async function whatsapp(order: Order) {
+  async function whatsapp(order: Order, type: "created" | "ready" | "update" = order.order_status === "Ready" ? "ready" : "update") {
     // open synchronously so popup blockers allow it, then point it at the link
     const win = window.open("", "_blank");
     try {
-      const r = await repo.notifyCustomer(order.id, order.order_status === "Ready" ? "ready" : "update");
+      const r = await repo.notifyCustomer(order.id, type);
       if (r.method === "api") {
         win?.close();
         toast.success(t("toast.customerNotified"));
@@ -163,6 +164,8 @@ export function OrderActions({ order, onChanged, size = "sm", className }: { ord
   const [payOpen, setPayOpen] = useState(false);
   const [deliverAfterPay, setDeliverAfterPay] = useState(false);
   const [warn, setWarn] = useState(false);
+  const [check, setCheck] = useState(false);
+  const [bagShot, setBagShot] = useState(false);
 
   const next = NEXT[order.order_status];
   const canStatus = can("orders.updateStatus", order.shop_id) && !locked;
@@ -175,7 +178,7 @@ export function OrderActions({ order, onChanged, size = "sm", className }: { ord
           size={size}
           className={order.order_status === "Processing" ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20" : ""}
           onClick={() => {
-            if (next === "Delivered" && order.balance_amount > 0) setWarn(true);
+            if (next === "Delivered") setCheck(true);
             else advance(order);
           }}
         >
@@ -197,6 +200,28 @@ export function OrderActions({ order, onChanged, size = "sm", className }: { ord
       {payOpen && (
         <PaymentModal order={order} open onClose={() => setPayOpen(false)} onDone={onChanged} deliverAfter={deliverAfterPay} />
       )}
+
+      <Modal
+        open={check}
+        onClose={() => setCheck(false)}
+        title={t("photo.checkTitle")}
+        footer={
+          <Button
+            className="flex-1"
+            variant={bagShot ? "default" : "outline"}
+            onClick={() => {
+              setCheck(false);
+              if (order.balance_amount > 0) setWarn(true);
+              else advance(order);
+            }}
+          >
+            <Truck className="w-4 h-4" /> {bagShot ? t("orders.deliver") : t("photo.deliverWithout")}
+          </Button>
+        }
+      >
+        <p className="text-sm text-slate-600 mb-4">{t("photo.checkHint")}</p>
+        <BagPhotos owner="order" id={order.id} canTake={{ delivery: true }} onPhotos={(p) => setBagShot(Boolean(p.delivery))} />
+      </Modal>
 
       <Modal
         open={warn}

@@ -4,6 +4,7 @@ import type {
   Membership,
   Order,
   OrderEvent,
+  OrderPhoto,
   OrderStatus,
   Organization,
   Payment,
@@ -21,6 +22,7 @@ import { getWhatsAppUrl } from "@/lib/utils";
 import { DEMO_CATALOG, DEMO_TRACKING_STORE } from "@/lib/demo-data";
 import { deliverySettings, quoteDelivery } from "@/lib/delivery";
 import { overviewFromRecords } from "@/lib/admin-overview";
+import { isDob } from "@/lib/dates";
 import type {
   CustomerSummary,
   DashboardStats,
@@ -39,7 +41,8 @@ import type {
 
 export type DemoPersona = "owner" | "manager" | "cashier" | "operator" | "super_admin";
 const PERSONA_KEY = "washdesk_demo_persona";
-const DB_KEY = "washdesk_demo_db_v2";
+const DB_KEY = "washdesk_demo_db_v3"; // v3: customers have a date of birth
+const PHOTO_KEY = "washdesk_demo_photos";
 
 export function getDemoPersona(): DemoPersona | null {
   if (typeof window === "undefined") return null;
@@ -56,7 +59,9 @@ export function setDemoPersona(p: DemoPersona | null) {
   }
 }
 export function resetDemoData() {
-  if (typeof window !== "undefined") localStorage.removeItem(DB_KEY);
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(DB_KEY);
+  localStorage.removeItem(PHOTO_KEY);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -145,6 +150,8 @@ function seedDb(): Db {
   ];
   const customers: Customer[] = names.map(([phone, name, address], i) => ({
     id: `cust-${i}`, org_id: ORG1, shop_id: i % 3 === 1 ? DEMO_STORE_2 : DEMO_STORE_1, phone, name, address,
+    // Two birthdays this month, one next month, one later, and two customers who have not told theirs.
+    dob: i < 4 ? `${1984 + i * 4}-${String(((new Date(now).getMonth() + [0, 0, 1, 5][i]) % 12) + 1).padStart(2, "0")}-${String(6 + i * 7).padStart(2, "0")}` : null,
   }));
 
   const db: Db = {
@@ -274,6 +281,38 @@ function withCustomer(db: Db, o: Order): Order {
   return { ...o, customer: db.customers.find((c) => c.id === o.customer_id) };
 }
 
+/** Demo photos live in this browser, apart from the demo database because they are big. */
+function loadPhotos(): OrderPhoto[] {
+  try {
+    return JSON.parse(localStorage.getItem(PHOTO_KEY) || "[]") as OrderPhoto[];
+  } catch {
+    return [];
+  }
+}
+function savePhotos(photos: OrderPhoto[]) {
+  // The browser gives about 5 MB: when that is full, the oldest photos make room for the new one.
+  for (let list = photos; list.length > 0; list = list.slice(1)) {
+    try {
+      localStorage.setItem(PHOTO_KEY, JSON.stringify(list));
+      return;
+    } catch {
+      /* full: try again with one photo less */
+    }
+  }
+  throw new Error("This browser has no space left for the photo.");
+}
+
+/** The order behind a demo tracking link, when it was made in this same browser. */
+export function findDemoTracking(token: string): { store: Store; order: Order; photos: OrderPhoto[] } | null {
+  const raw = localStorage.getItem(DB_KEY);
+  if (!raw) return null;
+  const db = JSON.parse(raw) as Db;
+  const order = db.orders.find((o) => o.public_token === token);
+  const store = db.stores.find((s) => s.id === order?.shop_id);
+  if (!order || !store) return null;
+  return { store, order: withCustomer(db, order), photos: loadPhotos().filter((p) => p.ref_id === order.id) };
+}
+
 const sleep = () => Promise.resolve();
 
 async function fetchDemoRequests(): Promise<OrderRequest[]> {
@@ -395,12 +434,13 @@ export const demoRepo: Repo = {
     return db.customers.find((c) => c.org_id === orgId && c.phone === phone) ?? null;
   },
 
-  async listCustomers(orgId, search, limit, offset) {
+  async listCustomers(orgId, search, limit, offset, birthMonth) {
     const db = load();
     const q = search.trim().toLowerCase();
     const stores = new Set(accessibleStores(db).map((s) => s.id));
     let list = db.customers.filter((c) => c.org_id === orgId);
     if (q) list = list.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+    if (birthMonth) list = list.filter((c) => c.dob && Number(c.dob.slice(5, 7)) === birthMonth);
     const rows: CustomerSummary[] = list.map((c) => {
       const os = db.orders.filter((o) => o.customer_id === c.id && stores.has(o.shop_id));
       return {
@@ -411,7 +451,8 @@ export const demoRepo: Repo = {
         last_order_at: os.map((o) => o.created_at).sort().pop() ?? null,
       };
     });
-    rows.sort((a, b) => (b.last_order_at ?? "").localeCompare(a.last_order_at ?? ""));
+    if (birthMonth) rows.sort((a, b) => a.customer.dob!.slice(8).localeCompare(b.customer.dob!.slice(8)));
+    else rows.sort((a, b) => (b.last_order_at ?? "").localeCompare(a.last_order_at ?? ""));
     return { rows: rows.slice(offset, offset + limit), total: rows.length };
   },
 
@@ -476,14 +517,16 @@ export const demoRepo: Repo = {
     total += delivery.delivery_fee + delivery.express_fee;
     if (input.advance < 0 || input.advance > total) throw new Error("Advance must be between 0 and the total.");
 
+    if (input.dob && !isDob(input.dob)) throw new Error("Enter a valid date of birth");
     let customer = db.customers.find((c) => c.org_id === store.org_id && c.phone === input.phone);
     if (!customer) {
       if (!input.name.trim()) throw new Error("Enter the customer's name.");
-      customer = { id: uid("cust"), org_id: store.org_id, shop_id: store.id, phone: input.phone, name: input.name.trim(), address: input.address.trim() };
+      customer = { id: uid("cust"), org_id: store.org_id, shop_id: store.id, phone: input.phone, name: input.name.trim(), address: input.address.trim(), dob: input.dob || null };
       db.customers.push(customer);
     } else {
       if (input.name.trim()) customer.name = input.name.trim();
       if (input.address.trim()) customer.address = input.address.trim();
+      if (input.dob) customer.dob = input.dob;
     }
 
     const num = (db.counters[store.id] = (db.counters[store.id] ?? 1000) + 1);
@@ -501,6 +544,24 @@ export const demoRepo: Repo = {
     syncOrderMoney(db, order);
     save(db);
     return { id: order.id, order_number: order.order_number, public_token: order.public_token! };
+  },
+
+  async listPhotos(_owner, ids) {
+    return loadPhotos().filter((p) => ids.includes(p.ref_id));
+  },
+
+  async savePhoto(owner, id, stage, image) {
+    const db = load();
+    const order = owner === "order" ? db.orders.find((o) => o.id === id) : null;
+    const shopId = owner === "order" ? order?.shop_id : (await demoRepo.getRequest(id))?.shop_id;
+    if (!shopId) throw new Error("Order not found.");
+    assertCan(db, shopId, "orders.updateStatus");
+    const photos = loadPhotos();
+    const same = (p: OrderPhoto) => p.ref_id === id && p.stage === stage;
+    if (order?.order_status === "Delivered" && photos.some(same)) throw new Error("The order is delivered, so its photo can't be changed.");
+    const photo: OrderPhoto = { id: uid("photo"), ref_id: id, stage, url: image, created_at: new Date().toISOString() };
+    savePhotos([...photos.filter((p) => !same(p)), photo]);
+    return photo;
   },
 
   // Requests come from customers on other devices, so the demo inbox lives on the server (see demo-requests.ts).
@@ -531,6 +592,8 @@ export const demoRepo: Repo = {
       body: JSON.stringify({ id, status, orderId }),
     });
     if (!res.ok) throw new Error("Could not update the request.");
+    const photos = loadPhotos();
+    if (orderId && photos.some((p) => p.ref_id === id)) savePhotos(photos.map((p) => (p.ref_id === id ? { ...p, ref_id: orderId } : p)));
   },
 
   async updateOrderStatus(orderId, status: OrderStatus) {

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { Customer, Order } from "@/lib/mongodb/models";
 import { assertOrg, errorResponse, escapeRegex, requireUser } from "@/lib/access";
@@ -26,6 +27,7 @@ async function list(request: NextRequest) {
         phone: customer.phone,
         name: customer.name,
         address: customer.address || "",
+        dob: customer.dob || null,
       },
     });
   }
@@ -35,6 +37,9 @@ async function list(request: NextRequest) {
   const offset = Math.max(Number(request.nextUrl.searchParams.get("offset")) || 0, 0);
 
   const filter: Record<string, unknown> = { org_id: orgId };
+  const birthMonth = Number(request.nextUrl.searchParams.get("birthMonth"));
+  const byBirthday = Number.isInteger(birthMonth) && birthMonth >= 1 && birthMonth <= 12;
+  if (byBirthday) filter.dob = { $regex: `^\\d{4}-${String(birthMonth).padStart(2, "0")}-` };
   if (search) {
     filter.$or = [
       { name: { $regex: escapeRegex(search), $options: "i" } },
@@ -43,7 +48,15 @@ async function list(request: NextRequest) {
   }
 
   const [customers, total] = await Promise.all([
-    Customer.find(filter).sort({ name: 1 }).skip(offset).limit(limit).lean(),
+    byBirthday
+      ? Customer.aggregate([
+          { $match: { ...filter, org_id: new mongoose.Types.ObjectId(orgId) } }, // aggregate does not convert ids itself
+          { $addFields: { birth_day: { $substrCP: ["$dob", 8, 2] } } },
+          { $sort: { birth_day: 1, name: 1 } },
+          { $skip: offset },
+          { $limit: limit },
+        ])
+      : Customer.find(filter).sort({ name: 1 }).skip(offset).limit(limit).lean(),
     Customer.countDocuments(filter),
   ]);
 
@@ -60,6 +73,7 @@ async function list(request: NextRequest) {
         phone: c.phone,
         name: c.name,
         address: c.address || "",
+        dob: c.dob || null,
       },
       orders_count: os.length,
       total_spent: os.reduce((a, o) => a + Number(o.total_amount), 0),

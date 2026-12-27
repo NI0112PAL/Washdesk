@@ -3,11 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, MapPin, Phone, Printer } from "lucide-react";
+import { ArrowLeft, MapPin, MessageCircle, Phone, Printer } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button, Card, CardHeader, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
-import { OrderActions } from "@/components/orders/order-actions";
+import { OrderActions, useOrderActions } from "@/components/orders/order-actions";
+import { BagPhotos } from "@/components/orders/bag-photos";
+import { BillButtons } from "@/components/orders/bill-buttons";
 import { DeliveryTime, PickDropTag, StoreTag } from "@/components/orders/bits";
 import { fill, orderCharges } from "@/lib/delivery";
 import { formatCurrency, formatDate, generateOrderDisplay } from "@/lib/utils";
@@ -17,7 +19,7 @@ import type { TranslationKey } from "@/lib/i18n/translations";
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { repo } = useApp();
+  const { repo, can, locked } = useApp();
   const { t, tItem, tServiceType, tStatus } = useLanguage();
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,7 @@ export default function OrderDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+  const { whatsapp } = useOrderActions(load);
 
   if (loading) return <div className="space-y-4 max-w-5xl"><Skeleton className="h-10 w-64" /><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>;
   if (!detail)
@@ -42,6 +45,8 @@ export default function OrderDetailPage() {
   const { order, store, payments, events } = detail;
   const idx = ORDER_STATUSES.indexOf(order.order_status);
   const charges = orderCharges(order);
+  const mayPhoto = can("orders.updateStatus", order.shop_id) && !locked;
+  const delivered = order.order_status === "Delivered";
 
   return (
     <div className="max-w-5xl space-y-5">
@@ -95,6 +100,18 @@ export default function OrderDetailPage() {
             </ul>
           </Card>
 
+          <Card className="p-4 sm:p-5">
+            <h3 className="font-semibold text-slate-900">{t("photo.title")}</h3>
+            <p className="text-xs text-slate-500 mt-0.5 mb-3">{t("photo.shopHint")}</p>
+            <BagPhotos
+              key={order.order_status} // the delivery photo may have been taken in the delivery step
+              owner="order"
+              id={order.id}
+              canTake={{ pickup: mayPhoto && !delivered, delivery: mayPhoto && (order.order_status === "Ready" || delivered) }}
+              final={delivered}
+            />
+          </Card>
+
           <Card>
             <CardHeader title={t("detail.timeline")} />
             <ol className="p-5 space-y-4">
@@ -146,6 +163,12 @@ export default function OrderDetailPage() {
                 ))}
               </ul>
             )}
+          </Card>
+
+          <Card className="p-5 space-y-3">
+            <h3 className="font-semibold text-slate-900">{t("bill.title")}</h3>
+            <Button variant="success" className="w-full" onClick={() => whatsapp(order, "created")}><MessageCircle className="w-4 h-4" /> {t("bill.send")}</Button>
+            <BillButtons shop={store} order={order} />
           </Card>
 
           <Card className="p-5 space-y-2 text-sm">

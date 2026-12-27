@@ -1,4 +1,4 @@
-import { formatCurrency, getTrackingUrl } from "@/lib/utils";
+import { formatCurrency, formatDate, generateOrderDisplay, getTrackingUrl } from "@/lib/utils";
 import { mapsLink, type LatLng } from "@/lib/delivery";
 import type { Customer, Order, Store } from "@/lib/types/database";
 
@@ -14,7 +14,20 @@ export function buildOrderMessage(
   const url = getTrackingUrl(store.slug, order);
   const name = customer.name || "Customer";
   if (type === "created") {
-    return `Hi ${name}, aapka Order #${order.order_number} ${store.name} par register ho chuka hai! Total Bill: ${formatCurrency(order.total_amount)}, Advance: ${formatCurrency(order.advance_paid)}. Live progress update dekhne ke liye is link par click karein: ${url} . Dhanyawad!`;
+    return [
+      `Hi ${name}, aapka order ${store.name} par register ho gaya hai.`,
+      "",
+      `Bill No.: ${generateOrderDisplay(order.order_number)}`,
+      `Delivery: ${formatDate(order.delivery_date)}`,
+      `Total: ${formatCurrency(order.total_amount)}`,
+      `Advance: ${formatCurrency(order.advance_paid)}`,
+      `Balance: ${formatCurrency(order.balance_amount)}`,
+      "",
+      "Bill (PDF / photo) aur order ka status yahan dekhein:",
+      url,
+      "",
+      "Dhanyawad!",
+    ].join("\n");
   }
   if (type === "ready") {
     return `Hi ${name}, aapka Order #${order.order_number} READY hai pickup ke liye! Balance: ${formatCurrency(order.balance_amount)}. Track: ${url} . ${store.name}`;

@@ -1,5 +1,6 @@
 import { DEMO_PUBLIC_SERVICES, DEMO_TRACKING_STORE } from "@/lib/demo-data";
 import { deliverySettings, distanceKm, isLatLng, quoteDelivery, storeLocation, type LatLng } from "@/lib/delivery";
+import { isDay, isDob } from "@/lib/dates";
 import type { OrderRequest, RequestStatus } from "@/lib/types/database";
 
 /**
@@ -22,6 +23,9 @@ export interface NewRequestInput {
   location: LatLng | null;
   note: string;
   items: { service_id: string; qty: number }[];
+  /** YYYY-MM-DD, or "" when not given. */
+  dob: string;
+  delivery_date: string;
 }
 
 /** Server-side pick & drop charge for a customer request: distance from the shop's saved location, never the browser's own km. */
@@ -57,9 +61,14 @@ export function validateRequest(b: unknown): NewRequestInput {
     return { service_id: String(r.service_id ?? ""), qty };
   });
   const pickup = x.pickup !== false;
+  const dob = String(x.dob ?? "");
+  if (dob && !isDob(dob)) throw new Error("Enter a valid date of birth");
+  const delivery_date = String(x.delivery_date ?? "");
+  if (delivery_date && !isDay(delivery_date)) throw new Error("Choose a valid delivery date");
   const loc = x.location as Record<string, unknown> | null | undefined;
   const location = loc && isLatLng({ lat: Number(loc.lat), lng: Number(loc.lng) }) ? { lat: Number(loc.lat), lng: Number(loc.lng) } : null;
-  return { name, phone, address, pickup, express: pickup && x.express === true, location: pickup ? location : null, note, items };
+  // Someone who comes to the shop has no address to give; drop one that an older page may still send.
+  return { name, phone, address: pickup ? address : "", dob, delivery_date, pickup, express: pickup && x.express === true, location: pickup ? location : null, note, items };
 }
 
 export function addDemoRequest(input: NewRequestInput): OrderRequest {
@@ -77,6 +86,8 @@ export function addDemoRequest(input: NewRequestInput): OrderRequest {
     address: input.address,
     pickup: input.pickup,
     note: input.note,
+    dob: input.dob,
+    delivery_date: input.delivery_date,
     items,
     est_total: subtotal,
     status: "new",

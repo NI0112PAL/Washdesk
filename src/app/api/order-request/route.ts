@@ -40,6 +40,8 @@ export async function POST(request: NextRequest) {
       address: input.address || "",
       pickup: input.pickup || false,
       note: input.note || "",
+      dob: input.dob,
+      delivery_date: input.delivery_date,
       items,
       est_total: estTotal,
       status: "new",

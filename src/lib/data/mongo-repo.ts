@@ -165,8 +165,9 @@ export const mongoRepo: Repo = {
     return j.customer ?? null;
   },
 
-  async listCustomers(orgId, search, limit, offset) {
+  async listCustomers(orgId, search, limit, offset, birthMonth) {
     const params = new URLSearchParams({ orgId, search, limit: String(limit), offset: String(offset) });
+    if (birthMonth) params.set("birthMonth", String(birthMonth));
     const res = await fetch(`/api/data/customers?${params}`);
     const j = await res.json();
     return { rows: j.rows ?? [], total: j.total ?? 0 };
@@ -197,6 +198,25 @@ export const mongoRepo: Repo = {
     const j = await res.json();
     if (!res.ok) throw new Error(j.error || "Failed to create order");
     return j;
+  },
+
+  async listPhotos(owner, ids) {
+    if (ids.length === 0) return [];
+    const res = await fetch(`/api/data/orders/photos?${new URLSearchParams({ owner, ids: ids.join(",") })}`);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Failed to load photos");
+    return j.photos ?? [];
+  },
+
+  async savePhoto(owner, ownerId, stage, image) {
+    const res = await fetch("/api/data/orders/photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ owner, id: ownerId, stage, image }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Failed to save the photo");
+    return j.photo;
   },
 
   async listRequests(storeIds, view) {

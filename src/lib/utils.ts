@@ -15,8 +15,10 @@ export function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+/** Always India time: the hosting server runs on UTC and would otherwise print times 5½ hours early. */
 export function formatDate(date: string | Date): string {
   return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -28,6 +30,7 @@ export function formatDate(date: string | Date): string {
 
 export function formatDateShort(date: string | Date): string {
   return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "2-digit",
     month: "short",
   }).format(new Date(date));

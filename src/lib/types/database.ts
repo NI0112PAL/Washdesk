@@ -106,6 +106,8 @@ export type Customer = {
   phone: string;
   name: string;
   address: string;
+  /** Date of birth, YYYY-MM-DD. Missing when the customer has not told it. */
+  dob?: string | null;
 };
 
 export type Order = {
@@ -153,6 +155,17 @@ export type OrderEvent = {
   created_at: string;
 };
 
+export type PhotoStage = "pickup" | "delivery";
+/** Photo of the customer's bag, so shop and customer can both check it is the same one. */
+export type OrderPhoto = {
+  id: string;
+  /** The order, or the customer request it was taken for before the order existed. */
+  ref_id: string;
+  stage: PhotoStage;
+  url: string;
+  created_at: string;
+};
+
 export type TrackingPayload = {
   shop: Pick<Store, "name" | "slug" | "logo_url" | "address" | "upi_id">;
   order: {
@@ -193,6 +206,9 @@ export type OrderRequest = {
   /** null = distance unknown or too far: the shop confirms the charge. */
   delivery_fee?: number | null;
   express_fee?: number;
+  /** Date of birth and wanted delivery day, YYYY-MM-DD; empty or missing when not given. */
+  dob?: string;
+  delivery_date?: string;
 };
 
 /** What the public customer order page may know about a store (see get_public_store). */

@@ -107,7 +107,7 @@ export default function PrintPage() {
 
           <div className="border-b border-dashed border-slate-300 pb-3 mb-3 space-y-1">
             <div className="flex justify-between">
-              <span>{t("orders.order")}:</span>
+              <span>{t("bill.no")}</span>
               <span className="font-bold">
                 {generateOrderDisplay(order.order_number)}
               </span>

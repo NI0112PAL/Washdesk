@@ -12,6 +12,10 @@ import { GarmentIcon } from "@/components/ui/garment-icon";
 import { cn, formatCurrency, generateOrderDisplay } from "@/lib/utils";
 import { SERVICE_TYPES, type Customer, type OrderRequest, type PaymentMethod, type ServiceItem } from "@/lib/types/database";
 import type { TranslationKey } from "@/lib/i18n/translations";
+import { todayInIndia } from "@/lib/dates";
+import { BagPhotos } from "@/components/orders/bag-photos";
+import { BillButtons } from "@/components/orders/bill-buttons";
+import type { OrderDetail } from "@/lib/data/types";
 import { deliverySettings, fill, mapsLink, quoteDelivery } from "@/lib/delivery";
 
 interface CartLine { service: ServiceItem; qty: number; notes: string }
@@ -54,6 +58,7 @@ export default function NewOrderPage() {
   const [lookingUp, setLookingUp] = useState(false);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [dob, setDob] = useState("");
 
   const [advance, setAdvance] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("cash");
@@ -69,7 +74,7 @@ export default function NewOrderPage() {
   const [noteText, setNoteText] = useState("");
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ id: string; number: number; waUrl?: string; notified?: boolean } | null>(null);
+  const [done, setDone] = useState<{ id: string; number: number; waUrl?: string; notified?: boolean; detail?: OrderDetail | null } | null>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
 
   // Opened from the Requests inbox (/orders/new?request=<id>): prefill from what the customer sent.
@@ -88,10 +93,14 @@ export default function NewOrderPage() {
       setPhone(r.phone);
       setName(r.name);
       setAddress(r.address);
+      setDob(r.dob ?? "");
       setPickup(r.pickup);
       setExpress(r.pickup && r.express === true);
       setKmText(r.pickup && typeof r.distance_km === "number" ? String(r.distance_km) : "");
       if (r.pickup && r.express) { setPreset(PRESETS[0].hours); setDeliveryAt(inHours(PRESETS[0].hours)); }
+      // The day the customer asked for, by evening. Too late for that already: the usual time stays.
+      const wanted = r.delivery_date ? `${r.delivery_date}T18:00` : "";
+      if (wanted && new Date(wanted).getTime() > Date.now()) { setPreset(0); setDeliveryAt(wanted); }
     }).catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,7 +141,7 @@ export default function NewOrderPage() {
     }
     let cancelled = false;
     setLookingUp(true);
-    repo.findCustomer(org.id, phone).then((c) => { if (!cancelled) { setCustomer(c); setLookingUp(false); } }).catch(() => setLookingUp(false));
+    repo.findCustomer(org.id, phone).then((c) => { if (!cancelled) { setCustomer(c); setDob((d) => c?.dob || d); setLookingUp(false); } }).catch(() => setLookingUp(false));
     return () => { cancelled = true; };
   }, [phone, org, repo]);
 
@@ -189,6 +198,7 @@ export default function NewOrderPage() {
         phone,
         name: customer?.name ?? name,
         address: customer?.address ?? address,
+        dob: dob || undefined,
         items: cart.map((l) => ({ service_id: l.service.id, qty: l.qty, notes: l.notes || undefined })),
         advance: advanceNum,
         method,
@@ -209,8 +219,9 @@ export default function NewOrderPage() {
         if (n.method === "api") notified = true;
         else waUrl = n.waUrl;
       } catch { /* notification is best-effort */ }
+      const detail = await repo.getOrderDetail(res.id).catch(() => null);
       setSheet(false);
-      setDone({ id: res.id, number: res.order_number, waUrl, notified });
+      setDone({ id: res.id, number: res.order_number, waUrl, notified, detail });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("common.error"));
     } finally {
@@ -219,7 +230,7 @@ export default function NewOrderPage() {
   }
 
   function reset() {
-    setPhone(""); setCustomer(null); setName(""); setAddress(""); setCart([]); setAdvance("");
+    setPhone(""); setCustomer(null); setName(""); setAddress(""); setDob(""); setCart([]); setAdvance("");
     setMethod("cash"); setDeliveryAt(inHours(48)); setPreset(48); setOrderAt(toLocalInput(new Date())); setDone(null);
     setRequest(null);
     setPickup(false); setExpress(false); setKmText("");
@@ -237,10 +248,15 @@ export default function NewOrderPage() {
         <p className="text-slate-500 mb-1">{t("orders.order")} <span className="font-bold text-slate-900">{generateOrderDisplay(done.number)}</span> {t("pos.orderRegistered")}</p>
         {done.notified && <p className="text-sm text-emerald-600 mb-1">{t("toast.customerNotified")}</p>}
         <div className="grid gap-3 mt-8">
-          <Link href={`/orders/${done.id}/print`}><Button size="lg" className="w-full"><Printer className="w-5 h-5" /> {t("pos.printReceipt")}</Button></Link>
           {done.waUrl && (
-            <a href={done.waUrl} target="_blank" rel="noreferrer"><Button size="lg" variant="outline" className="w-full text-emerald-700 border-emerald-300 hover:bg-emerald-50"><MessageCircle className="w-5 h-5" /> {t("pos.sendWhatsApp")}</Button></a>
+            <a href={done.waUrl} target="_blank" rel="noreferrer"><Button size="lg" variant="success" className="w-full"><MessageCircle className="w-5 h-5" /> {t("bill.send")}</Button></a>
           )}
+          {done.detail && <BillButtons shop={done.detail.store} order={done.detail.order} />}
+          <Link href={`/orders/${done.id}/print`}><Button size="lg" variant="outline" className="w-full"><Printer className="w-5 h-5" /> {t("pos.printReceipt")}</Button></Link>
+          <div className="my-3 text-left">
+            <p className="text-sm font-semibold text-slate-900 mb-2">{t("photo.title")}</p>
+            <BagPhotos owner="order" id={done.id} stages={["pickup"]} canTake={{ pickup: can("orders.updateStatus", done.detail?.order.shop_id) }} />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <Link href={`/orders/${done.id}`}><Button variant="outline" className="w-full">{t("pos.viewOrder")}</Button></Link>
             <Button variant="secondary" onClick={reset}>{t("pos.title")}</Button>
@@ -429,7 +445,7 @@ export default function NewOrderPage() {
                     autoComplete="off"
                     placeholder={t("pos.phonePlaceholder")}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); setDob(""); }}
                     className="font-mono tracking-wider text-base"
                   />
                   {lookingUp && <Spinner className="absolute right-3 top-[38px] w-4 h-4" />}
@@ -457,6 +473,9 @@ export default function NewOrderPage() {
                     <Input placeholder={t("pos.customerAddressPlaceholder")} value={address} onChange={(e) => setAddress(e.target.value)} aria-label={t("pos.customerAddressPlaceholder")} />
                   </div>
                 </div>
+              )}
+              {(customer || isNew) && (
+                <Input label={t("cust.dob")} hint={t("cust.dobHint")} type="date" min="1900-01-01" max={todayInIndia()} value={dob} onChange={(e) => setDob(e.target.value)} wrapperClassName="sm:max-w-[calc(50%-0.375rem)]" />
               )}
             </div>
           </Card>
